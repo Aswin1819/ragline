@@ -1,0 +1,15 @@
+# Same quickstart pipeline, stored in Postgres + pgvector (docker compose up).
+name: python-tutorial-pg
+state_dir: ../.ragline/pg
+sources:
+  - type: web
+    urls:
+      - https://docs.python.org/3/tutorial/controlflow.html
+      - https://docs.python.org/3/tutorial/errors.html
+      - https://docs.python.org/3/tutorial/classes.html
+chunker: {type: structure, max_chars: 1200}
+embedder: {type: sentence-transformers}
+store: {type: pgvector, dsn: "${RAGLINE_PG_DSN:-postgresql://ragline:ragline@localhost:5507/ragline}"}
+rerank: {enabled: true, type: cross-encoder}
+generation:
+  llm: {type: claude, model: claude-sonnet-5-6}

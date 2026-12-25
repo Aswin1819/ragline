@@ -1,0 +1,28 @@
+# Quickstart: index a few pages of the Python tutorial (public, PSF-licensed) with
+# local models only. No services, no API key needed for ingest/query.
+#   ragline ingest -c examples/quickstart.yaml
+#   ragline query "how do I catch an exception" -c examples/quickstart.yaml
+#   ragline answer "..." -c examples/quickstart.yaml     # needs Claude credentials
+name: python-tutorial
+state_dir: ../.ragline/quickstart
+
+sources:
+  - type: web
+    urls:
+      - https://docs.python.org/3/tutorial/controlflow.html
+      - https://docs.python.org/3/tutorial/datastructures.html
+      - https://docs.python.org/3/tutorial/modules.html
+      - https://docs.python.org/3/tutorial/inputoutput.html
+      - https://docs.python.org/3/tutorial/errors.html
+      - https://docs.python.org/3/tutorial/classes.html
+    max_pages: 10
+
+parser: {type: auto}
+chunker: {type: structure, max_chars: 1200, min_chars: 200}
+embedder: {type: sentence-transformers, model: sentence-transformers/all-MiniLM-L6-v2}
+store: {type: local}
+retrieval: {mode: hybrid, k: 8}
+rerank: {enabled: true, type: cross-encoder}
+generation:
+  llm: {type: claude, model: claude-sonnet-5-6}
+  min_score: -3.0

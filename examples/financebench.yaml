@@ -1,0 +1,17 @@
+# Real PDFs with tables: the FinanceBench 10-K/10-Q subset used by the benchmark.
+# Fetch first:  python -m ragline.bench --download financebench   (or run the bench once)
+name: financebench-pdfs
+state_dir: ../.ragline/financebench
+sources:
+  - type: local
+    path: ../data/financebench/pdfs
+    glob: "*.pdf"
+parser: {type: auto, pdf_tables: true}
+chunker: {type: structure, max_chars: 1500, min_chars: 200}
+embedder: {type: sentence-transformers, model: sentence-transformers/all-MiniLM-L6-v2}
+store: {type: local}
+retrieval: {mode: hybrid, k: 8}
+rerank: {enabled: true, type: cross-encoder}
+generation:
+  llm: {type: claude, model: claude-sonnet-5-6}
+runtime: {batch_size: 4, concurrency: 4}

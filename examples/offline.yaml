@@ -1,0 +1,10 @@
+# Fully offline (hashing embedder, overlap reranker, fake LLM): CI smoke tests and demos without models.
+name: offline-demo
+state_dir: ../.ragline/offline
+sources:
+  - {type: local, path: docs, glob: "**/*"}
+chunker: {type: recursive, chunk_size: 400, chunk_overlap: 50}
+embedder: {type: fake, dim: 256}
+store: {type: local}
+rerank: {enabled: true, type: fake}
+generation: {llm: {type: fake}}

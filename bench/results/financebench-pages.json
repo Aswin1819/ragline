@@ -1,0 +1,1051 @@
+{
+  "name": "financebench-pages",
+  "created_at": "2026-12-25T05:27:26+00:00",
+  "env": {
+    "python": "3.12.7",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "cpu_count": 16,
+    "ci": false,
+    "anthropic_key": false,
+    "llm_provider": "claude_code",
+    "torch": "2.16.0+cpu",
+    "device": "cpu",
+    "ragline": "0.1.0",
+    "components": {
+      "embedder": {
+        "type": "sentence-transformers",
+        "model": "sentence-transformers/all-MiniLM-L6-v2",
+        "dim": 384
+      },
+      "reranker": {
+        "type": "cross-encoder",
+        "model": "cross-encoder/ms-marco-MiniLM-L-6-v2"
+      }
+    }
+  },
+  "config": {
+    "name": "financebench-pages",
+    "seed": 13,
+    "data_dir": "../../data",
+    "cache_dir": "../cache",
+    "results_dir": "../results",
+    "report_path": null,
+    "datasets": [
+      {
+        "name": "financebench",
+        "path": null,
+        "max_queries": null,
+        "chunkers": [
+          "structure-1200",
+          "structure-1200-pages",
+          "structure-1200-ctx",
+          "structure-1200-pages-ctx"
+        ],
+        "max_docs": 6,
+        "max_questions": 40
+      }
+    ],
+    "chunkers": {
+      "structure-1200": {
+        "type": "structure",
+        "max_chars": 1200
+      },
+      "structure-1200-pages": {
+        "type": "structure",
+        "max_chars": 1200,
+        "page_breaks": true
+      },
+      "structure-1200-ctx": {
+        "type": "structure",
+        "max_chars": 1200,
+        "context": "{name}"
+      },
+      "structure-1200-pages-ctx": {
+        "type": "structure",
+        "max_chars": 1200,
+        "page_breaks": true,
+        "context": "{name}"
+      }
+    },
+    "modes": [
+      "dense",
+      "bm25",
+      "hybrid"
+    ],
+    "rerank": [
+      false,
+      true
+    ],
+    "embedder": {
+      "type": "sentence-transformers",
+      "model": "sentence-transformers/all-MiniLM-L6-v2"
+    },
+    "reranker": {
+      "type": "cross-encoder",
+      "model": "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    },
+    "llm": {
+      "type": "fake"
+    },
+    "judge_llm": {
+      "type": "fake"
+    },
+    "parser": {
+      "type": "auto"
+    },
+    "cleaners": [
+      {
+        "type": "normalize"
+      }
+    ],
+    "depth": 30,
+    "candidates": 50,
+    "rerank_top_n": 30,
+    "warmup": 2,
+    "batch_size": 64,
+    "answers": {
+      "enabled": false,
+      "n_queries": 10,
+      "cells": "auto",
+      "datasets": null,
+      "max_contexts": 6,
+      "max_llm_calls": 50
+    }
+  },
+  "datasets": {
+    "financebench": {
+      "source": "https://github.com/patronus-ai/financebench (open-source sample)",
+      "selection": "auto (most questions, then smallest PDF)",
+      "docs": [
+        "BOEING_2022_10K",
+        "AMERICANEXPRESS_2022_10K",
+        "PEPSICO_2022_10K",
+        "ULTABEAUTY_2023Q4_EARNINGS",
+        "AMCOR_2023_10K",
+        "BESTBUY_2024Q2_10Q"
+      ],
+      "corpus_used": 6,
+      "corpus_total": 84,
+      "queries_total": 150,
+      "queries_used": 30,
+      "pdf_mb": 8.45,
+      "relevance": "page",
+      "evidence_page_offset": 1,
+      "question_types": {
+        "domain-relevant": 16,
+        "novel-generated": 12,
+        "metrics-generated": 2
+      },
+      "n_queries": 30
+    }
+  },
+  "ingest": [
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200",
+      "seconds": 416.74,
+      "status": "done",
+      "counts": {
+        "seen": 6,
+        "added": 0,
+        "updated": 6,
+        "unchanged": 0,
+        "deleted": 0,
+        "failed": 0,
+        "dropped": 0,
+        "chunks_embedded": 5319,
+        "chunks_reused": 0,
+        "chunks_total": 5319
+      },
+      "n_docs": 6,
+      "n_chunks": 5319,
+      "stages": {
+        "load": {
+          "items": 6,
+          "seconds": 0.0079,
+          "errors": 0
+        },
+        "parse": {
+          "items": 6,
+          "seconds": 211.0059,
+          "errors": 0
+        },
+        "clean": {
+          "items": 6,
+          "seconds": 1.1318,
+          "errors": 0
+        },
+        "chunk": {
+          "items": 6,
+          "seconds": 0.1198,
+          "errors": 0
+        },
+        "embed": {
+          "items": 5319,
+          "seconds": 203.4422,
+          "errors": 0
+        },
+        "index": {
+          "items": 6,
+          "seconds": 0.6167,
+          "errors": 0
+        },
+        "activate": {
+          "items": 1,
+          "seconds": 0.0927,
+          "errors": 0
+        }
+      },
+      "state_dir": "financebench-93b443f2f1/structure-1200"
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200-pages",
+      "seconds": 450.12,
+      "status": "done",
+      "counts": {
+        "seen": 6,
+        "added": 6,
+        "updated": 0,
+        "unchanged": 0,
+        "deleted": 0,
+        "failed": 0,
+        "dropped": 0,
+        "chunks_embedded": 5680,
+        "chunks_reused": 0,
+        "chunks_total": 5680
+      },
+      "n_docs": 6,
+      "n_chunks": 5680,
+      "stages": {
+        "load": {
+          "items": 6,
+          "seconds": 0.0223,
+          "errors": 0
+        },
+        "parse": {
+          "items": 6,
+          "seconds": 221.8793,
+          "errors": 0
+        },
+        "clean": {
+          "items": 6,
+          "seconds": 0.5968,
+          "errors": 0
+        },
+        "chunk": {
+          "items": 6,
+          "seconds": 0.0916,
+          "errors": 0
+        },
+        "embed": {
+          "items": 5680,
+          "seconds": 226.6358,
+          "errors": 0
+        },
+        "index": {
+          "items": 6,
+          "seconds": 0.8315,
+          "errors": 0
+        },
+        "activate": {
+          "items": 1,
+          "seconds": 0.0004,
+          "errors": 0
+        }
+      },
+      "state_dir": "financebench-93b443f2f1/structure-1200-pages"
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200-ctx",
+      "seconds": 432.74,
+      "status": "done",
+      "counts": {
+        "seen": 6,
+        "added": 6,
+        "updated": 0,
+        "unchanged": 0,
+        "deleted": 0,
+        "failed": 0,
+        "dropped": 0,
+        "chunks_embedded": 5319,
+        "chunks_reused": 0,
+        "chunks_total": 5319
+      },
+      "n_docs": 6,
+      "n_chunks": 5319,
+      "stages": {
+        "load": {
+          "items": 6,
+          "seconds": 0.7632,
+          "errors": 0
+        },
+        "parse": {
+          "items": 6,
+          "seconds": 223.0922,
+          "errors": 0
+        },
+        "clean": {
+          "items": 6,
+          "seconds": 0.6262,
+          "errors": 0
+        },
+        "chunk": {
+          "items": 6,
+          "seconds": 0.084,
+          "errors": 0
+        },
+        "embed": {
+          "items": 5319,
+          "seconds": 207.504,
+          "errors": 0
+        },
+        "index": {
+          "items": 6,
+          "seconds": 0.6261,
+          "errors": 0
+        },
+        "activate": {
+          "items": 1,
+          "seconds": 0.0002,
+          "errors": 0
+        }
+      },
+      "state_dir": "financebench-93b443f2f1/structure-1200-ctx"
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200-pages-ctx",
+      "seconds": 449.16,
+      "status": "done",
+      "counts": {
+        "seen": 6,
+        "added": 6,
+        "updated": 0,
+        "unchanged": 0,
+        "deleted": 0,
+        "failed": 0,
+        "dropped": 0,
+        "chunks_embedded": 5680,
+        "chunks_reused": 0,
+        "chunks_total": 5680
+      },
+      "n_docs": 6,
+      "n_chunks": 5680,
+      "stages": {
+        "load": {
+          "items": 6,
+          "seconds": 0.0154,
+          "errors": 0
+        },
+        "parse": {
+          "items": 6,
+          "seconds": 216.1849,
+          "errors": 0
+        },
+        "clean": {
+          "items": 6,
+          "seconds": 0.6526,
+          "errors": 0
+        },
+        "chunk": {
+          "items": 6,
+          "seconds": 0.0966,
+          "errors": 0
+        },
+        "embed": {
+          "items": 5680,
+          "seconds": 231.3986,
+          "errors": 0
+        },
+        "index": {
+          "items": 6,
+          "seconds": 0.7622,
+          "errors": 0
+        },
+        "activate": {
+          "items": 1,
+          "seconds": 0.0003,
+          "errors": 0
+        }
+      },
+      "state_dir": "financebench-93b443f2f1/structure-1200-pages-ctx"
+    }
+  ],
+  "rows": [
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200",
+      "mode": "dense",
+      "rerank": false,
+      "recall@5": 0.3,
+      "precision@5": 0.08,
+      "mrr@5": 0.2194,
+      "hit@5": 0.3,
+      "recall@10": 0.4944,
+      "precision@10": 0.0767,
+      "mrr@10": 0.2561,
+      "hit@10": 0.5333,
+      "ndcg@10": 0.3097,
+      "p50_ms": 15.69,
+      "p95_ms": 25.93,
+      "mean_ms": 16.55,
+      "stage_ms": {
+        "embed": 15.54,
+        "dense": 0.89,
+        "total": 16.43
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5319
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200",
+      "mode": "dense",
+      "rerank": true,
+      "recall@5": 0.4444,
+      "precision@5": 0.12,
+      "mrr@5": 0.2789,
+      "hit@5": 0.4667,
+      "recall@10": 0.5389,
+      "precision@10": 0.09,
+      "mrr@10": 0.2948,
+      "hit@10": 0.5667,
+      "ndcg@10": 0.3519,
+      "p50_ms": 3044.19,
+      "p95_ms": 4043.02,
+      "mean_ms": 3075.47,
+      "stage_ms": {
+        "embed": 16.61,
+        "dense": 0.96,
+        "rerank": 3057.72,
+        "total": 3075.29
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5319
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200",
+      "mode": "bm25",
+      "rerank": false,
+      "recall@5": 0.2833,
+      "precision@5": 0.0667,
+      "mrr@5": 0.1411,
+      "hit@5": 0.3,
+      "recall@10": 0.35,
+      "precision@10": 0.0533,
+      "mrr@10": 0.1514,
+      "hit@10": 0.3667,
+      "ndcg@10": 0.1933,
+      "p50_ms": 0.42,
+      "p95_ms": 0.53,
+      "mean_ms": 0.41,
+      "stage_ms": {
+        "bm25": 0.36,
+        "total": 0.36
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5319
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200",
+      "mode": "bm25",
+      "rerank": true,
+      "recall@5": 0.3833,
+      "precision@5": 0.1333,
+      "mrr@5": 0.2594,
+      "hit@5": 0.4,
+      "recall@10": 0.5167,
+      "precision@10": 0.0867,
+      "mrr@10": 0.2795,
+      "hit@10": 0.5333,
+      "ndcg@10": 0.3273,
+      "p50_ms": 3388.13,
+      "p95_ms": 3951.36,
+      "mean_ms": 3022.27,
+      "stage_ms": {
+        "bm25": 0.46,
+        "rerank": 3021.69,
+        "total": 3022.16
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5319
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200",
+      "mode": "hybrid",
+      "rerank": false,
+      "recall@5": 0.3833,
+      "precision@5": 0.0933,
+      "mrr@5": 0.2606,
+      "hit@5": 0.4,
+      "recall@10": 0.5,
+      "precision@10": 0.0733,
+      "mrr@10": 0.2775,
+      "hit@10": 0.5333,
+      "ndcg@10": 0.3201,
+      "p50_ms": 14.58,
+      "p95_ms": 20.77,
+      "mean_ms": 15.24,
+      "stage_ms": {
+        "embed": 13.65,
+        "dense": 0.87,
+        "bm25": 0.36,
+        "fuse": 0.22,
+        "total": 15.11
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5319
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200",
+      "mode": "hybrid",
+      "rerank": true,
+      "recall@5": 0.4944,
+      "precision@5": 0.14,
+      "mrr@5": 0.3233,
+      "hit@5": 0.5333,
+      "recall@10": 0.5944,
+      "precision@10": 0.1033,
+      "mrr@10": 0.3378,
+      "hit@10": 0.6333,
+      "ndcg@10": 0.3935,
+      "p50_ms": 3365.91,
+      "p95_ms": 4007.89,
+      "mean_ms": 3170.83,
+      "stage_ms": {
+        "embed": 15.86,
+        "dense": 0.93,
+        "bm25": 0.42,
+        "fuse": 0.22,
+        "rerank": 3153.13,
+        "total": 3170.58
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5319
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200-pages",
+      "mode": "dense",
+      "rerank": false,
+      "recall@5": 0.2667,
+      "precision@5": 0.0733,
+      "mrr@5": 0.1806,
+      "hit@5": 0.2667,
+      "recall@10": 0.4167,
+      "precision@10": 0.07,
+      "mrr@10": 0.2067,
+      "hit@10": 0.4333,
+      "ndcg@10": 0.2553,
+      "p50_ms": 15.13,
+      "p95_ms": 22.88,
+      "mean_ms": 15.96,
+      "stage_ms": {
+        "embed": 14.87,
+        "dense": 0.95,
+        "total": 15.83
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5680
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200-pages",
+      "mode": "dense",
+      "rerank": true,
+      "recall@5": 0.4111,
+      "precision@5": 0.1067,
+      "mrr@5": 0.2756,
+      "hit@5": 0.4333,
+      "recall@10": 0.4944,
+      "precision@10": 0.0867,
+      "mrr@10": 0.2886,
+      "hit@10": 0.5333,
+      "ndcg@10": 0.3243,
+      "p50_ms": 3235.48,
+      "p95_ms": 3777.07,
+      "mean_ms": 2863.14,
+      "stage_ms": {
+        "embed": 16.69,
+        "dense": 0.99,
+        "rerank": 2845.28,
+        "total": 2862.97
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5680
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200-pages",
+      "mode": "bm25",
+      "rerank": false,
+      "recall@5": 0.2,
+      "precision@5": 0.0533,
+      "mrr@5": 0.1067,
+      "hit@5": 0.2,
+      "recall@10": 0.3333,
+      "precision@10": 0.0467,
+      "mrr@10": 0.1306,
+      "hit@10": 0.3667,
+      "ndcg@10": 0.1766,
+      "p50_ms": 0.3,
+      "p95_ms": 0.55,
+      "mean_ms": 0.33,
+      "stage_ms": {
+        "bm25": 0.29,
+        "total": 0.29
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5680
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200-pages",
+      "mode": "bm25",
+      "rerank": true,
+      "recall@5": 0.3611,
+      "precision@5": 0.1067,
+      "mrr@5": 0.2728,
+      "hit@5": 0.4333,
+      "recall@10": 0.4278,
+      "precision@10": 0.0667,
+      "mrr@10": 0.2817,
+      "hit@10": 0.5,
+      "ndcg@10": 0.296,
+      "p50_ms": 3012.86,
+      "p95_ms": 3843.24,
+      "mean_ms": 2825.5,
+      "stage_ms": {
+        "bm25": 0.48,
+        "rerank": 2824.89,
+        "total": 2825.38
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5680
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200-pages",
+      "mode": "hybrid",
+      "rerank": false,
+      "recall@5": 0.3278,
+      "precision@5": 0.0933,
+      "mrr@5": 0.2778,
+      "hit@5": 0.3667,
+      "recall@10": 0.4278,
+      "precision@10": 0.0633,
+      "mrr@10": 0.2899,
+      "hit@10": 0.4667,
+      "ndcg@10": 0.3003,
+      "p50_ms": 19.86,
+      "p95_ms": 32.18,
+      "mean_ms": 21.88,
+      "stage_ms": {
+        "embed": 19.85,
+        "dense": 1.02,
+        "bm25": 0.52,
+        "fuse": 0.29,
+        "total": 21.69
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5680
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200-pages",
+      "mode": "hybrid",
+      "rerank": true,
+      "recall@5": 0.4611,
+      "precision@5": 0.1267,
+      "mrr@5": 0.3006,
+      "hit@5": 0.5,
+      "recall@10": 0.5111,
+      "precision@10": 0.09,
+      "mrr@10": 0.3084,
+      "hit@10": 0.5667,
+      "ndcg@10": 0.3433,
+      "p50_ms": 3326.12,
+      "p95_ms": 3974.34,
+      "mean_ms": 3043.08,
+      "stage_ms": {
+        "embed": 17.07,
+        "dense": 0.99,
+        "bm25": 0.45,
+        "fuse": 0.24,
+        "rerank": 3024.07,
+        "total": 3042.83
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5680
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200-ctx",
+      "mode": "dense",
+      "rerank": false,
+      "recall@5": 0.3944,
+      "precision@5": 0.1133,
+      "mrr@5": 0.2817,
+      "hit@5": 0.4333,
+      "recall@10": 0.5611,
+      "precision@10": 0.1,
+      "mrr@10": 0.3079,
+      "hit@10": 0.6,
+      "ndcg@10": 0.3602,
+      "p50_ms": 15.04,
+      "p95_ms": 22.33,
+      "mean_ms": 15.57,
+      "stage_ms": {
+        "embed": 14.48,
+        "dense": 0.96,
+        "total": 15.45
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5319
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200-ctx",
+      "mode": "dense",
+      "rerank": true,
+      "recall@5": 0.5278,
+      "precision@5": 0.1467,
+      "mrr@5": 0.3622,
+      "hit@5": 0.5667,
+      "recall@10": 0.5944,
+      "precision@10": 0.11,
+      "mrr@10": 0.3717,
+      "hit@10": 0.6333,
+      "ndcg@10": 0.4164,
+      "p50_ms": 2737.3,
+      "p95_ms": 4235.07,
+      "mean_ms": 2987.21,
+      "stage_ms": {
+        "embed": 15.01,
+        "dense": 0.9,
+        "rerank": 2971.12,
+        "total": 2987.04
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5319
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200-ctx",
+      "mode": "bm25",
+      "rerank": false,
+      "recall@5": 0.2667,
+      "precision@5": 0.06,
+      "mrr@5": 0.1344,
+      "hit@5": 0.2667,
+      "recall@10": 0.3333,
+      "precision@10": 0.05,
+      "mrr@10": 0.1429,
+      "hit@10": 0.3333,
+      "ndcg@10": 0.1902,
+      "p50_ms": 0.28,
+      "p95_ms": 0.43,
+      "mean_ms": 0.3,
+      "stage_ms": {
+        "bm25": 0.26,
+        "total": 0.26
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5319
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200-ctx",
+      "mode": "bm25",
+      "rerank": true,
+      "recall@5": 0.4278,
+      "precision@5": 0.12,
+      "mrr@5": 0.3178,
+      "hit@5": 0.4667,
+      "recall@10": 0.5278,
+      "precision@10": 0.0833,
+      "mrr@10": 0.3323,
+      "hit@10": 0.5667,
+      "ndcg@10": 0.3766,
+      "p50_ms": 3366.09,
+      "p95_ms": 3867.23,
+      "mean_ms": 3005.88,
+      "stage_ms": {
+        "bm25": 0.42,
+        "rerank": 3005.35,
+        "total": 3005.77
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5319
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200-ctx",
+      "mode": "hybrid",
+      "rerank": false,
+      "recall@5": 0.3944,
+      "precision@5": 0.0933,
+      "mrr@5": 0.2678,
+      "hit@5": 0.4333,
+      "recall@10": 0.5611,
+      "precision@10": 0.0867,
+      "mrr@10": 0.2921,
+      "hit@10": 0.6,
+      "ndcg@10": 0.3309,
+      "p50_ms": 15.92,
+      "p95_ms": 25.05,
+      "mean_ms": 17.24,
+      "stage_ms": {
+        "embed": 15.57,
+        "dense": 0.92,
+        "bm25": 0.39,
+        "fuse": 0.21,
+        "total": 17.1
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5319
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200-ctx",
+      "mode": "hybrid",
+      "rerank": true,
+      "recall@5": 0.5278,
+      "precision@5": 0.1533,
+      "mrr@5": 0.3511,
+      "hit@5": 0.5667,
+      "recall@10": 0.6444,
+      "precision@10": 0.1167,
+      "mrr@10": 0.3627,
+      "hit@10": 0.6667,
+      "ndcg@10": 0.4241,
+      "p50_ms": 3283.1,
+      "p95_ms": 3809.66,
+      "mean_ms": 3006.45,
+      "stage_ms": {
+        "embed": 14.95,
+        "dense": 0.9,
+        "bm25": 0.38,
+        "fuse": 0.21,
+        "rerank": 2989.75,
+        "total": 3006.21
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5319
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200-pages-ctx",
+      "mode": "dense",
+      "rerank": false,
+      "recall@5": 0.4611,
+      "precision@5": 0.14,
+      "mrr@5": 0.2978,
+      "hit@5": 0.5,
+      "recall@10": 0.5611,
+      "precision@10": 0.1067,
+      "mrr@10": 0.3104,
+      "hit@10": 0.6,
+      "ndcg@10": 0.3629,
+      "p50_ms": 14.35,
+      "p95_ms": 19.56,
+      "mean_ms": 14.87,
+      "stage_ms": {
+        "embed": 13.8,
+        "dense": 0.95,
+        "total": 14.76
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5680
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200-pages-ctx",
+      "mode": "dense",
+      "rerank": true,
+      "recall@5": 0.5278,
+      "precision@5": 0.1533,
+      "mrr@5": 0.3678,
+      "hit@5": 0.5667,
+      "recall@10": 0.5944,
+      "precision@10": 0.11,
+      "mrr@10": 0.3773,
+      "hit@10": 0.6333,
+      "ndcg@10": 0.4151,
+      "p50_ms": 2474.73,
+      "p95_ms": 3802.46,
+      "mean_ms": 2727.36,
+      "stage_ms": {
+        "embed": 15.03,
+        "dense": 0.96,
+        "rerank": 2711.2,
+        "total": 2727.19
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5680
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200-pages-ctx",
+      "mode": "bm25",
+      "rerank": false,
+      "recall@5": 0.2,
+      "precision@5": 0.0533,
+      "mrr@5": 0.1067,
+      "hit@5": 0.2,
+      "recall@10": 0.3167,
+      "precision@10": 0.05,
+      "mrr@10": 0.1253,
+      "hit@10": 0.3333,
+      "ndcg@10": 0.1693,
+      "p50_ms": 0.31,
+      "p95_ms": 0.39,
+      "mean_ms": 0.3,
+      "stage_ms": {
+        "bm25": 0.27,
+        "total": 0.27
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5680
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200-pages-ctx",
+      "mode": "bm25",
+      "rerank": true,
+      "recall@5": 0.4278,
+      "precision@5": 0.1267,
+      "mrr@5": 0.3167,
+      "hit@5": 0.4667,
+      "recall@10": 0.4778,
+      "precision@10": 0.0733,
+      "mrr@10": 0.3248,
+      "hit@10": 0.5333,
+      "ndcg@10": 0.3546,
+      "p50_ms": 3165.91,
+      "p95_ms": 3903.1,
+      "mean_ms": 2928.76,
+      "stage_ms": {
+        "bm25": 0.45,
+        "rerank": 2928.2,
+        "total": 2928.65
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5680
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200-pages-ctx",
+      "mode": "hybrid",
+      "rerank": false,
+      "recall@5": 0.3611,
+      "precision@5": 0.1067,
+      "mrr@5": 0.2817,
+      "hit@5": 0.4,
+      "recall@10": 0.4611,
+      "precision@10": 0.0767,
+      "mrr@10": 0.2975,
+      "hit@10": 0.5,
+      "ndcg@10": 0.3213,
+      "p50_ms": 15.79,
+      "p95_ms": 27.39,
+      "mean_ms": 17.78,
+      "stage_ms": {
+        "embed": 16.05,
+        "dense": 0.97,
+        "bm25": 0.4,
+        "fuse": 0.21,
+        "total": 17.64
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5680
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200-pages-ctx",
+      "mode": "hybrid",
+      "rerank": true,
+      "recall@5": 0.5278,
+      "precision@5": 0.16,
+      "mrr@5": 0.3606,
+      "hit@5": 0.5667,
+      "recall@10": 0.6111,
+      "precision@10": 0.11,
+      "mrr@10": 0.3681,
+      "hit@10": 0.6333,
+      "ndcg@10": 0.414,
+      "p50_ms": 3280.31,
+      "p95_ms": 3790.95,
+      "mean_ms": 2978.12,
+      "stage_ms": {
+        "embed": 15.39,
+        "dense": 0.94,
+        "bm25": 0.41,
+        "fuse": 0.21,
+        "rerank": 2960.93,
+        "total": 2977.89
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5680
+    }
+  ],
+  "answers": [],
+  "judge": null,
+  "elapsed_s": 2889.8
+}

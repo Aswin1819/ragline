@@ -7,7 +7,9 @@ sources:
     path: ../data/financebench/pdfs
     glob: "*.pdf"
 parser: {type: auto, pdf_tables: true}
-chunker: {type: structure, max_chars: 1500, min_chars: 200}
+# context: each chunk starts with the filing name ("BOEING 2022 10K"), so a question that names the
+# company finds that company's pages. page_breaks: each chunk (and citation) covers one page.
+chunker: {type: structure, max_chars: 1500, min_chars: 200, context: "{name}", page_breaks: true}
 embedder: {type: sentence-transformers, model: sentence-transformers/all-MiniLM-L6-v2}
 store: {type: local}
 retrieval: {mode: hybrid, k: 8}

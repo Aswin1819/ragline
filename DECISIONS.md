@@ -153,3 +153,27 @@ browsers send a CORS preflight, so a web page on another origin can't trigger an
 ingest or a version swap on a local API (an `ingest` POST without a body would
 otherwise be a "simple" cross-site request). A bearer token is a follow-up for
 shared deployments; Compose publishes every port on 127.0.0.1 only.
+
+## D13. Making FinanceBench retrieval page-aware
+
+FinanceBench judges retrieval by evidence page, and its questions name the
+company ("What is the FY2022 capital expenditure for Boeing?"). Two opt-in
+options on the structure chunker were measured on the same 30 questions and 6
+filings, retrieval only (`bench/configs/financebench-pages.yaml`,
+[results](bench/results/financebench-pages.md)):
+
+| Option | nDCG@10 best / dense | R@10 best | Citations | Score |
+|---|---|---|---|---|
+| Baseline (`structure`, 1,200 chars) | 0.394 / 0.310 | 0.594 | 13% of chunks span 2-5 pages | 3 |
+| `page_breaks: true` | 0.343 / 0.255 | 0.511 | one page each | 2 |
+| **`context: "{name}"` (chosen for filings)** | **0.424 / 0.360** | **0.644** | as baseline | 5 |
+| `context` + `page_breaks` (used in `examples/financebench.yaml`) | 0.414 / 0.363 | 0.611 | one page each | 4 |
+
+The document-name line is the real gain: it is cheap (a few tokens per chunk),
+needs no LLM, and fixes the failure where the right kind of page from the wrong
+filing wins. Page-aligned chunks lose some score partly because the metric
+credits a multi-page chunk for every page it covers; they are worth it when a
+citation must name one page. Both stay off by default, because neither helps
+when documents are unrelated or one page is not a meaningful unit. Not tried:
+a larger embedder, and LLM-written chunk context (it costs one call per chunk).
+

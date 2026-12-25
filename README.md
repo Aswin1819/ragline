@@ -41,6 +41,7 @@ what it did. Ragline makes those three things first-class:
 - Dense beat BM25 on every dataset. Hybrid (RRF) without a reranker was level with dense or worse; it paid off on the financial PDFs with structure-aware chunks and the reranker (+27% nDCG@10).
 - The cross-encoder reranker helped every dataset (+0.02 to +0.06 nDCG@10 on average) and cost 0.35 to 3.4 s per query on CPU.
 - Structure-aware chunking found the evidence page in the top ten for 59% of FinanceBench questions, against 42 to 43% for recursive and semantic chunks.
+- A one-line document name at the top of each chunk (`context: "{name}"`, for example "BOEING 2022 10K") raised FinanceBench to 0.424 nDCG@10 and 64% recall@10, from 0.394 and 59%. Questions name the company; the page that answers them usually doesn't. Retrieval only, no LLM calls: [study](bench/results/financebench-pages.md).
 
 - Real Claude answers (Sonnet 5.6, judged by Opus 5.6, through the local Claude Code login) were grounded: faithfulness 0.83 to 1.00 and citation accuracy 0.83 to 1.00 across the six answer cells. FinanceBench correctness was 0.38: the right figure is often not on the retrieved pages. Only 4 questions per cell fit in the 50-call budget, so treat these as a sanity check.
 

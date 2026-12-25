@@ -1,0 +1,39 @@
+# FinanceBench retrieval study: page-aligned chunks and a document-context line.
+# Retrieval only (no LLM calls). Same 6 filings, 30 queries and seed as full.yaml,
+# so the structure-1200 row matches bench/RESULTS.md.
+#
+#   ragline bench bench/configs/financebench-pages.yaml
+name: financebench-pages
+seed: 13
+data_dir: ../../data
+cache_dir: ../cache
+results_dir: ../results
+report_path: null
+
+datasets:
+  - name: financebench
+    max_docs: 6
+    max_questions: 40
+    chunkers: [structure-1200, structure-1200-pages, structure-1200-ctx, structure-1200-pages-ctx]
+
+chunkers:
+  structure-1200: {type: structure, max_chars: 1200}
+  structure-1200-pages: {type: structure, max_chars: 1200, page_breaks: true}
+  structure-1200-ctx: {type: structure, max_chars: 1200, context: "{name}"}
+  structure-1200-pages-ctx: {type: structure, max_chars: 1200, page_breaks: true, context: "{name}"}
+
+modes: [dense, bm25, hybrid]
+rerank: [false, true]
+
+embedder: {type: sentence-transformers, model: sentence-transformers/all-MiniLM-L6-v2}
+reranker: {type: cross-encoder, model: cross-encoder/ms-marco-MiniLM-L-6-v2}
+llm: {type: fake}
+judge_llm: {type: fake}
+
+depth: 30
+candidates: 50
+rerank_top_n: 30
+warmup: 2
+
+answers:
+  enabled: false

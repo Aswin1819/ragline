@@ -42,6 +42,7 @@ bot extended from filings to the wiki and policies this quarter.
 | "Did it get better?" | `ragline eval` on their labelled queries + `bench` grid + CI gate | gate blocks a PR that drops recall@10 by >3 points |
 | "Why this answer?" | inspection UI (chunks, per-stage scores, side-by-side configs) + OTel traces | compliance reconstructs an answer from a trace id in < 10 minutes |
 | Tables as word soup | pdfplumber tables → markdown blocks; structure-aware chunker keeps tables whole | FinanceBench page-level recall, structure vs recursive chunking |
+| Right page, wrong company | `context: "{name}"` puts the document name at the top of every chunk | FinanceBench nDCG@10 0.394 → 0.424 (`bench/results/financebench-pages.md`) |
 | Ghost deletes | deletes propagate on the next ingest (doc missing from listing = gone) | delete drill: doc absent from results immediately after swap |
 | Superseded answers | metadata filters (`{"status": "current"}`), abstention when evidence is weak | abstention rate and unsupported-claim rate on a red-team set |
 

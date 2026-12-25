@@ -92,7 +92,7 @@ LLM_PROVIDER=anthropic ragline answer "What does the else clause on a loop do?" 
 ### With Postgres + pgvector
 
 ```bash
-docker compose up --build -d                       # db :5507, api :8107, ui :3107 (one image, ragline:local)
+docker compose up --build -d --wait                # db :5507, api :8107, ui :3107 (one image, ragline:local)
 curl -X POST -H "X-Ragline: 1" localhost:8107/api/ingest   # ingest examples/pgvector.yaml into pgvector
 open http://localhost:3107                         # inspection UI
 docker compose down                                # add -v to drop the database and model volumes

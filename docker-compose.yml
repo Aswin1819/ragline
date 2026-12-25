@@ -1,5 +1,5 @@
 # Postgres+pgvector on 5507, API on 8107, UI on 3107.
-#   docker compose up --build -d
+#   docker compose up --build -d --wait            # waits until db, api and ui report healthy
 #   curl -X POST -H "X-Ragline: 1" localhost:8107/api/ingest       # or: docker compose exec api ragline ingest -c /app/examples/pgvector.yaml
 #   open http://localhost:3107
 #   docker compose down                                  # add -v to drop the database and model volumes
@@ -38,13 +38,25 @@ services:
       - ./bench/results:/app/bench/results:ro  # the UI's benchmark tab
     depends_on:
       db: {condition: service_healthy}
+    healthcheck:                           # the slim image has no curl; use Python
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8107/api/health', timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 60s                    # first start may download the embedding models
 
   ui:
     image: ragline:local
     pull_policy: never
     command: ragline ui --host 0.0.0.0 --port 3107 --api http://localhost:8107
     ports: ["127.0.0.1:3107:3107"]
-    depends_on: [api]          # the api service builds the image
+    depends_on:
+      api: {condition: service_healthy}    # the api service builds the image
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3107/', timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
 
 volumes:
   pgdata:

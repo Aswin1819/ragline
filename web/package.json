@@ -1,0 +1,24 @@
+{
+  "name": "ragline-web",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Build tooling for the Ragline inspector UI. The built CSS is committed to src/ragline/web/static, so Python users never need Node.",
+  "type": "module",
+  "scripts": {
+    "build": "tailwindcss -c tailwind.config.js -i src/input.css -o ../src/ragline/web/static/app.css --minify && node scripts/copy-fonts.mjs",
+    "watch": "tailwindcss -c tailwind.config.js -i src/input.css -o ../src/ragline/web/static/app.css --watch",
+    "lint": "cd .. && eslint -c web/eslint.config.js src/ragline/web/static web/scripts web/*.js",
+    "format": "cd .. && prettier --config web/.prettierrc.json --write src/ragline/web/static/app.js src/ragline/web/static/index.html web/src/input.css web/scripts web/*.js",
+    "format:check": "cd .. && prettier --config web/.prettierrc.json --check src/ragline/web/static/app.js src/ragline/web/static/index.html web/src/input.css web/scripts web/*.js",
+    "screenshots": "node scripts/screenshots.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "@fontsource-variable/inter": "^5.1.0",
+    "eslint": "^9.17.0",
+    "globals": "^15.14.0",
+    "prettier": "^3.4.2",
+    "puppeteer-core": "^23.11.1",
+    "tailwindcss": "^3.4.17"
+  }
+}

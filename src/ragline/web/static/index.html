@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ragline · Inspector</title>
+    <meta
+      name="description"
+      content="Inspect a Ragline index: documents, chunks, retrieval scores, answers and benchmarks."
+    />
+    <link rel="icon" href="logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="app.css" />
+    <!-- Apply the saved or system theme before first paint, so there is no flash of the wrong theme. -->
+    <script>
+      (() => {
+        const saved = localStorage.getItem("ragline-theme");
+        const dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.classList.toggle("dark", dark);
+      })();
+    </script>
+    <!-- The server injects window.RAGLINE_API here. If it is missing, app.js uses the same origin. -->
+    <script src="/config.js"></script>
+  </head>
+  <body>
+    <a
+      href="#main"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2"
+      >Skip to content</a
+    >
+
+    <header class="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 px-4 sm:px-6">
+        <a href="#overview" class="flex h-14 items-center gap-2.5" aria-label="Ragline inspector home">
+          <img src="logo.svg" alt="" class="h-7 w-7" width="28" height="28" />
+          <span class="text-base font-semibold tracking-tight">Ragline</span>
+          <span class="badge-neutral hidden sm:inline-flex">Inspector</span>
+        </a>
+
+        <nav
+          class="order-last -mx-4 flex w-full overflow-x-auto px-2 md:order-none md:mx-0 md:w-auto md:px-0"
+          role="tablist"
+          aria-label="Sections"
+        >
+          <button class="nav-tab" role="tab" data-tab="overview" aria-controls="tab-overview">Overview</button>
+          <button class="nav-tab" role="tab" data-tab="documents" aria-controls="tab-documents">Documents</button>
+          <button class="nav-tab" role="tab" data-tab="lab" aria-controls="tab-lab">Retrieval lab</button>
+          <button class="nav-tab" role="tab" data-tab="answer" aria-controls="tab-answer">Ask</button>
+          <button class="nav-tab" role="tab" data-tab="bench" aria-controls="tab-bench">Benchmarks</button>
+        </nav>
+
+        <div class="ml-auto flex h-14 items-center gap-2">
+          <span id="health" class="badge-neutral" role="status" aria-live="polite">Checking API…</span>
+          <button id="theme-toggle" class="btn-icon" type="button" aria-label="Switch to dark theme">
+            <svg
+              class="h-5 w-5 dark:hidden"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+            </svg>
+            <svg
+              class="hidden h-5 w-5 dark:block"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path
+                stroke-linecap="round"
+                d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Error banner: filled by showError(), hidden when empty. -->
+    <div class="mx-auto max-w-7xl px-4 pt-4 sm:px-6" id="error-wrap" hidden>
+      <div class="alert-danger" role="alert">
+        <svg class="mt-0.5 h-5 w-5 shrink-0 text-danger" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path
+            fill-rule="evenodd"
+            d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM9 6a1 1 0 1 1 2 0v4a1 1 0 1 1-2 0V6zm1 8.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z"
+            clip-rule="evenodd"
+          />
+        </svg>
+        <div class="min-w-0 flex-1">
+          <p class="font-medium" id="error-title">Something went wrong</p>
+          <p class="mt-0.5 break-words text-muted-foreground" id="error-text"></p>
+        </div>
+        <button id="error-close" class="btn-icon -my-1 h-8 w-8" type="button" aria-label="Dismiss error">✕</button>
+      </div>
+    </div>
+
+    <main id="main" class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+      <!-- ── Overview ─────────────────────────────────────────── -->
+      <section id="tab-overview" class="space-y-6" role="tabpanel" hidden>
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-semibold tracking-tight">Index overview</h1>
+            <p class="mt-1 text-muted-foreground">
+              What is indexed now, the versions you can roll back to, and how recent ingests went.
+            </p>
+          </div>
+          <button id="ov-refresh" class="btn-secondary" type="button">Refresh</button>
+        </div>
+        <div id="ov-body"></div>
+      </section>
+
+      <!-- ── Documents ────────────────────────────────────────── -->
+      <section id="tab-documents" class="space-y-6" role="tabpanel" hidden>
+        <div>
+          <h1 class="text-2xl font-semibold tracking-tight">Documents</h1>
+          <p class="mt-1 text-muted-foreground">Browse indexed documents and see exactly how each one was chunked.</p>
+        </div>
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <div class="card min-w-0">
+            <form id="doc-search" class="flex gap-2 border-b border-border p-3" role="search">
+              <label for="doc-q" class="sr-only">Search documents</label>
+              <input
+                id="doc-q"
+                class="input"
+                type="search"
+                placeholder="Search by document id or source…"
+                autocomplete="off"
+              />
+              <button type="submit" class="btn-secondary">Search</button>
+            </form>
+            <div id="doc-list" class="min-h-[12rem]"></div>
+            <div class="flex items-center justify-between gap-2 border-t border-border px-3 py-2">
+              <button id="doc-prev" class="btn-ghost btn-sm" type="button">← Previous</button>
+              <span id="doc-page" class="text-xs tabular-nums text-muted-foreground" aria-live="polite"></span>
+              <button id="doc-next" class="btn-ghost btn-sm" type="button">Next →</button>
+            </div>
+          </div>
+          <div id="doc-detail" class="min-w-0"></div>
+        </div>
+      </section>
+
+      <!-- ── Retrieval lab ────────────────────────────────────── -->
+      <section id="tab-lab" class="space-y-6" role="tabpanel" hidden>
+        <div>
+          <h1 class="text-2xl font-semibold tracking-tight">Retrieval lab</h1>
+          <p class="mt-1 text-muted-foreground">
+            Run one query through up to four retrieval settings side by side and see where each chunk ranks and why.
+          </p>
+        </div>
+        <form id="lab-form" class="card card-body space-y-4">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <label class="field flex-1" for="lab-query"
+              >Query
+              <input
+                id="lab-query"
+                class="input"
+                type="text"
+                placeholder="e.g. What does the else clause on a loop do?"
+                required
+              />
+            </label>
+            <label class="field w-full sm:w-24" for="lab-k"
+              >Results
+              <input id="lab-k" class="input" type="number" min="1" max="100" value="10" />
+            </label>
+            <button type="submit" class="btn-primary">Compare</button>
+          </div>
+          <div class="grid gap-3 md:grid-cols-2">
+            <label class="field" for="lab-filters"
+              >Metadata filters <span class="hint">Optional JSON object, e.g. {"source": "web"}</span>
+              <textarea id="lab-filters" rows="2" class="textarea" placeholder='{"source": "web"}'></textarea>
+            </label>
+            <label class="field" for="lab-relevant"
+              >Known relevant documents
+              <span class="hint">Optional, comma separated: adds recall and MRR per column</span>
+              <input id="lab-relevant" type="text" class="input font-mono text-xs" placeholder="doc-a, doc-b" />
+            </label>
+          </div>
+          <fieldset>
+            <legend class="mb-2 text-sm font-medium">Columns</legend>
+            <div id="lab-configs" class="grid gap-2 sm:grid-cols-2 xl:grid-cols-4"></div>
+            <div class="mt-2 flex flex-wrap items-center gap-3">
+              <button type="button" id="lab-add-col" class="btn-ghost btn-sm">+ Add column</button>
+              <span class="hint">Hover a result to find the same chunk in the other columns; click to pin it.</span>
+            </div>
+          </fieldset>
+        </form>
+        <div id="lab-results"></div>
+      </section>
+
+      <!-- ── Ask ──────────────────────────────────────────────── -->
+      <section id="tab-answer" class="space-y-6" role="tabpanel" hidden>
+        <div>
+          <h1 class="text-2xl font-semibold tracking-tight">Ask a question</h1>
+          <p class="mt-1 text-muted-foreground">
+            Get an answer with numbered citations. If the sources do not support an answer, Ragline says so instead of
+            guessing.
+          </p>
+        </div>
+        <form id="ans-form" class="card card-body space-y-4">
+          <div class="flex flex-col gap-3 lg:flex-row lg:items-end">
+            <label class="field flex-1" for="ans-query"
+              >Question
+              <input id="ans-query" class="input" type="text" placeholder="Ask about your documents…" required />
+            </label>
+            <div class="grid grid-cols-2 gap-3 sm:flex sm:items-end">
+              <label class="field sm:w-24" for="ans-k"
+                >Contexts
+                <input id="ans-k" class="input" type="number" min="1" max="50" value="5" />
+              </label>
+              <label class="field sm:w-32" for="ans-mode"
+                >Retrieval
+                <select id="ans-mode" class="select">
+                  <option value="hybrid">Hybrid</option>
+                  <option value="dense">Dense</option>
+                  <option value="bm25">BM25</option>
+                </select>
+              </label>
+              <label class="col-span-2 flex h-9 items-center gap-2 text-sm font-medium sm:col-span-1" for="ans-rerank">
+                <input id="ans-rerank" class="checkbox" type="checkbox" checked /> Rerank
+              </label>
+              <button type="submit" class="btn-primary col-span-2 sm:col-span-1">Ask</button>
+            </div>
+          </div>
+          <details>
+            <summary class="cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground">
+              Filters
+            </summary>
+            <label class="field mt-2" for="ans-filters"
+              >Metadata filters <span class="hint">Optional JSON object</span>
+              <textarea id="ans-filters" rows="2" class="textarea" placeholder='{"source": "web"}'></textarea>
+            </label>
+          </details>
+        </form>
+        <div id="ans-body"></div>
+      </section>
+
+      <!-- ── Benchmarks ───────────────────────────────────────── -->
+      <section id="tab-bench" class="space-y-6" role="tabpanel" hidden>
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-semibold tracking-tight">Benchmarks</h1>
+            <p class="mt-1 text-muted-foreground">
+              Which chunker, retrieval mode and reranker setting won on each dataset, and what it cost in latency.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="bench-run" class="sr-only">Benchmark run</label>
+            <select id="bench-run" class="select w-auto"></select>
+            <button id="bench-refresh" class="btn-secondary" type="button">Refresh</button>
+          </div>
+        </div>
+        <div id="bench-body"></div>
+      </section>
+    </main>
+
+    <footer class="mx-auto max-w-7xl px-4 pb-8 text-xs text-muted-foreground sm:px-6">
+      Ragline · declarative, incremental, measurable RAG ·
+      <a class="underline underline-offset-2 hover:text-foreground" id="api-docs" href="/docs">API docs</a>
+    </footer>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

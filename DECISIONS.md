@@ -176,4 +176,3 @@ credits a multi-page chunk for every page it covers; they are worth it when a
 citation must name one page. Both stay off by default, because neither helps
 when documents are unrelated or one page is not a meaningful unit. Not tried:
 a larger embedder, and LLM-written chunk context (it costs one call per chunk).
-

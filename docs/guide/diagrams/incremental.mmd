@@ -1,0 +1,19 @@
+flowchart TD
+  S([ingest starts]) --> R{"--resume and an<br/>unfinished run?"}
+  R -- yes --> RV["reopen its staging version<br/>skip docs already there"]
+  R -- no --> NV["create new staging version"]
+  RV --> L
+  NV --> L["list every document from every source"]
+  L --> H{"same content hash as active<br/>AND same index fingerprint?"}
+  H -- yes --> CP["copy chunks + vectors<br/>(no parse, no embed)"]
+  H -- no --> PR["parse, clean, chunk"]
+  PR --> CA{"chunk text hash<br/>in embedding cache?"}
+  CA -- yes --> RE["reuse vector"]
+  CA -- no --> EM["embed"]
+  RE --> W["write to staging"]
+  EM --> W
+  CP --> W
+  W --> D["docs in active but not listed<br/>= deleted (simply not copied)"]
+  D --> A{"activate?"}
+  A -- yes --> SW["atomic pointer swap<br/>old version kept for rollback"]
+  A -- no --> KS["leave staged for review"]

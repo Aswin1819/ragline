@@ -1,0 +1,26 @@
+sequenceDiagram
+  autonumber
+  participant U as User / CLI
+  participant P as Pipeline
+  participant C as Connector
+  participant S as Store
+  participant E as Embedder
+  U->>P: ingest()
+  P->>S: active version + its doc hashes
+  P->>S: create_version() (staging)
+  loop each batch of documents
+    P->>C: next documents (bytes)
+    P->>P: hash each document
+    alt hash unchanged
+      P->>P: mark for copy
+    else new or changed
+      P->>P: parse → clean → chunk → enrich
+      P->>S: cache_get(text hashes)
+      P->>E: embed only cache misses
+      P->>S: cache_put + upsert_document(staging)
+    end
+    P->>S: save_run (checkpoint)
+  end
+  P->>S: copy_docs(unchanged, active → staging)
+  P->>S: activate(staging) — one transaction
+  P-->>U: report (counts, stage metrics, cost)

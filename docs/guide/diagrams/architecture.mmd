@@ -1,0 +1,26 @@
+flowchart TB
+  subgraph L1["1 · Ways in"]
+    direction LR
+    CLI["CLI"] ~~~ PY["Python API"] ~~~ API["FastAPI :8107"] ~~~ UI["Web UI :3107"] ~~~ BENCH["Benchmark harness"]
+  end
+  subgraph L2["2 · Runtime (runtime/pipeline.py)"]
+    direction LR
+    CFG["YAML config"] --> REG["Registry<br/>name → class"] --> RT["Pipeline<br/>incremental ingest · query"]
+    RT -.-> OBS["Spans · metrics · cost"]
+  end
+  subgraph L3["3 · Ingest stages"]
+    direction LR
+    CON["Connectors"] --> PAR["Parsers"] --> CLN["Cleaners"] --> CHK["Chunkers"] --> ENR["Enrichers"] --> EMB["Embedders"]
+  end
+  subgraph L4["4 · Storage"]
+    direction LR
+    STO[("Versioned store<br/>local SQLite · pgvector")]
+  end
+  subgraph L5["5 · Query stages"]
+    direction LR
+    RET["Dense + BM25"] --> FUS["RRF fusion"] --> RR["Reranker"] --> GEN["Answer<br/>Claude"]
+  end
+  L1 --> L2
+  L2 --> L3
+  L3 --> L4
+  L4 --> L5

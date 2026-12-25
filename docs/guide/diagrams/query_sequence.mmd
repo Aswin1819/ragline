@@ -1,0 +1,23 @@
+sequenceDiagram
+  autonumber
+  participant U as User / API
+  participant P as Pipeline
+  participant E as Embedder
+  participant S as Store
+  participant B as BM25 index
+  participant R as Reranker
+  participant L as Claude
+  U->>P: answer(question)
+  P->>E: embed_query
+  P->>S: dense search (top 50, filters)
+  P->>B: BM25 search (top 50, filters)
+  P->>P: RRF fusion
+  P->>R: rerank top 30
+  alt best score < min_score
+    P-->>U: abstain (no LLM call)
+  else
+    P->>L: numbered sources + question
+    L-->>P: text with [n] citations
+    P->>P: parse citations, drop invalid
+    P-->>U: answer + citations + contexts + usage
+  end

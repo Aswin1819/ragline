@@ -1,0 +1,6 @@
+{
+  "name": "ragline-guide-tools",
+  "private": true,
+  "description": "Renders the guide's Mermaid diagrams to SVG (uses the system Chrome via puppeteer-config.json).",
+  "dependencies": { "@mermaid-js/mermaid-cli": "^11.4.0" }
+}

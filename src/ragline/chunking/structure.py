@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from pathlib import PurePosixPath
 
 from ..interfaces import Chunker
 from ..registry import register
@@ -69,6 +70,19 @@ class StructureChunker(Chunker):
     the body only (the section's own heading line is then kept as the first
     line, as it appears in the document).
 
+    ``page_breaks=True`` also starts a new chunk at every page boundary, so
+    each chunk cites exactly one page. Use it when answers must point at a
+    page (filings, contracts); the price is more, smaller chunks around page
+    breaks, and a table split across two pages becomes two chunks.
+
+    ``context="{name}"`` adds a first line naming the document (``{name}`` is
+    the file name without extension, ``_``/``-`` turned into spaces; any
+    document metadata key such as ``{title}`` works too). Questions over a
+    collection of similar documents usually name the one they mean ("What was
+    Boeing's FY2022 ..."), while the passage that answers it rarely repeats the
+    company name. Like the heading path, the line is embedded and BM25-indexed;
+    it is added after packing, so it does not count against ``max_chars``.
+
     Trade-offs: quality depends entirely on the parser emitting good blocks;
     for plain text with no headings it degrades to "pack paragraphs up to
     ``max_chars``". Chunk sizes are less uniform than with ``fixed`` or
@@ -80,7 +94,14 @@ class StructureChunker(Chunker):
 
     name = "structure"
 
-    def __init__(self, max_chars: int = 1200, min_chars: int = 200, include_heading_path: bool = True) -> None:
+    def __init__(
+        self,
+        max_chars: int = 1200,
+        min_chars: int = 200,
+        include_heading_path: bool = True,
+        page_breaks: bool = False,
+        context: str | None = None,
+    ) -> None:
         if max_chars <= 0:
             raise ValueError("max_chars must be positive")
         if not 0 <= min_chars <= max_chars:
@@ -88,16 +109,35 @@ class StructureChunker(Chunker):
         self.max_chars = max_chars
         self.min_chars = min_chars
         self.include_heading_path = include_heading_path
+        self.page_breaks = page_breaks
+        self.context = context
 
     def chunk(self, doc: ParsedDocument) -> list[Chunk]:
         parts: list[_Part] = []
         for section in self._sections(doc.blocks):
             parts.extend(self._section_parts(section))
+        prefix = self._context_line(doc)
         pieces = [
-            Piece(text=p.text, pages=tuple(p.pages), extra={"heading_path": _PATH_SEP.join(p.path)})
+            Piece(
+                text=f"{prefix}\n{p.text}" if prefix else p.text,
+                pages=tuple(p.pages),
+                extra={"heading_path": _PATH_SEP.join(p.path)},
+            )
             for p in self._merge_small(parts)
         ]
         return build_chunks(doc, self.name, pieces)
+
+    def _context_line(self, doc: ParsedDocument) -> str:
+        if not self.context:
+            return ""
+        stem = PurePosixPath(doc.doc_id.replace("\\", "/").split("?", 1)[0]).stem
+        values = {str(k): v for k, v in doc.metadata.items()}
+        values["name"] = re.sub(r"[_-]+", " ", stem).strip()
+        try:
+            line = self.context.format_map(_Missing(values))
+        except (ValueError, IndexError) as e:
+            raise ValueError(f"structure chunker: bad context template {self.context!r}: {e}") from e
+        return " ".join(line.split())
 
     # --- step 1: group blocks into sections --------------------------------
     @staticmethod
@@ -144,6 +184,8 @@ class StructureChunker(Chunker):
             if not text:
                 continue
             pages = {block.page} if block.page is not None else set()
+            if self.page_breaks and buf_pages and pages and not pages <= buf_pages:
+                flush()
             if len(text) > budget:
                 flush()
                 pieces = (
@@ -199,7 +241,8 @@ class StructureChunker(Chunker):
         merged: list[_Part] = []
         for part in parts:
             prev = merged[-1] if merged else None
-            if prev is not None and len(prev.text) < self.min_chars:
+            crosses_page = self.page_breaks and bool(prev and prev.pages and part.pages and prev.pages != part.pages)
+            if prev is not None and len(prev.text) < self.min_chars and not crosses_page:
                 same = prev.path == part.path and prev.header == part.header
                 body = f"{prev.body}\n\n{part.body}" if same else f"{prev.body}\n\n{part.text}"
                 candidate = _Part(prev.path, prev.header, body, prev.pages | part.pages)
@@ -208,3 +251,10 @@ class StructureChunker(Chunker):
                     continue
             merged.append(part)
         return merged
+
+
+class _Missing(dict[str, object]):
+    """``format_map`` mapping that renders unknown keys as empty strings."""
+
+    def __missing__(self, key: str) -> str:
+        return ""

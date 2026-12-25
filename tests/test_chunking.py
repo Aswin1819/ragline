@@ -194,6 +194,46 @@ def test_structure_merges_small_sections_but_respects_max() -> None:
     assert first.metadata["page_end"] > first.metadata["page_start"]
 
 
+def test_structure_page_breaks_keep_each_chunk_on_one_page() -> None:
+    blocks = [Block("heading", "Results", level=1, page=1)]
+    blocks += [Block("paragraph", f"Paragraph {i} on page {1 + i // 2}.", page=1 + i // 2) for i in range(6)]
+    doc = doc_of(blocks=blocks)
+    packed = StructureChunker(max_chars=1200, min_chars=200).chunk(doc)
+    paged = StructureChunker(max_chars=1200, min_chars=200, page_breaks=True).chunk(doc)
+    assert len(packed) == 1 and packed[0].metadata["page_end"] == 3  # default packs across pages
+    assert [(c.metadata["page_start"], c.metadata["page_end"]) for c in paged] == [(1, 1), (2, 2), (3, 3)]
+    assert all(c.text.startswith("Results\n") for c in paged)  # every page part keeps its heading
+    assert_well_formed(paged, doc, "structure")
+
+
+def test_structure_page_breaks_do_not_merge_small_parts_across_pages() -> None:
+    blocks: list[Block] = []
+    for i in range(4):
+        blocks += [
+            Block("heading", f"S{i}", level=1, page=1 + i // 2),
+            Block("paragraph", f"Tiny {i}.", page=1 + i // 2),
+        ]
+    chunks = StructureChunker(max_chars=200, min_chars=100, page_breaks=True).chunk(doc_of(blocks=blocks))
+    assert [(c.metadata["page_start"], c.metadata["page_end"]) for c in chunks] == [(1, 1), (2, 2)]
+
+
+def test_structure_context_line_names_the_document() -> None:
+    blocks = [
+        Block("heading", "Cash flow", level=1, page=4),
+        Block("paragraph", "Capital expenditure was $1.2bn.", page=4),
+    ]
+    doc = ParsedDocument(
+        doc_id="BOEING_2022_10K.pdf", uri="file://x", text="", blocks=blocks, metadata={"form": "10-K"}
+    )
+    (chunk,) = StructureChunker(context="{name}").chunk(doc)
+    assert chunk.text.splitlines()[:2] == ["BOEING 2022 10K", "Cash flow"]
+    (chunk,) = StructureChunker(context="{name} ({form}) {missing}").chunk(doc)
+    assert chunk.text.splitlines()[0] == "BOEING 2022 10K (10-K)"  # unknown keys render empty
+    assert StructureChunker().chunk(doc)[0].text.startswith("Cash flow")  # off by default
+    with pytest.raises(ValueError, match="context template"):
+        StructureChunker(context="{name").chunk(doc)
+
+
 def test_structure_splits_oversized_paragraph_within_limit() -> None:
     doc = doc_of(blocks=[Block("heading", "Big", level=1), Block("paragraph", LOREM)])
     chunks = StructureChunker(max_chars=300, min_chars=0).chunk(doc)

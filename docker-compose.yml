@@ -1,0 +1,52 @@
+# Postgres+pgvector on 5507, API on 8107, UI on 3107.
+#   docker compose up --build -d
+#   curl -X POST -H "X-Ragline: 1" localhost:8107/api/ingest       # or: docker compose exec api ragline ingest -c /app/examples/pgvector.yaml
+#   open http://localhost:3107
+#   docker compose down                                  # add -v to drop the database and model volumes
+#
+# Optional environment (read from your shell or a .env file next to this file):
+#   RAGLINE_MODELS_DIR   host folder for the Hugging Face model cache (default: the named volume `models`)
+#   ANTHROPIC_API_KEY    real answers via the Anthropic API inside the container
+#   RAGLINE_CONTAINER_LLM_PROVIDER=fake   offline stub answers (the Claude Code CLI is not in the image)
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: ragline
+      POSTGRES_PASSWORD: ragline        # local-only dev credentials
+      POSTGRES_DB: ragline
+    ports: ["127.0.0.1:5507:5432"]     # local only: the demo password is not a secret
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ragline"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: .
+    image: ragline:local                   # built once, shared with the ui service
+    command: ragline serve -c /app/examples/pgvector.yaml --host 0.0.0.0 --port 8107
+    environment:
+      RAGLINE_PG_DSN: postgresql://ragline:ragline@db:5432/ragline
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_PROVIDER: ${RAGLINE_CONTAINER_LLM_PROVIDER:-}
+      HF_HOME: /models
+    ports: ["127.0.0.1:8107:8107"]
+    volumes:
+      - ${RAGLINE_MODELS_DIR:-models}:/models
+      - ragline-state:/app/.ragline          # ingest manifests; must live as long as pgdata
+      - ./bench/results:/app/bench/results:ro  # the UI's benchmark tab
+    depends_on:
+      db: {condition: service_healthy}
+
+  ui:
+    image: ragline:local
+    pull_policy: never
+    command: ragline ui --host 0.0.0.0 --port 3107 --api http://localhost:8107
+    ports: ["127.0.0.1:3107:3107"]
+    depends_on: [api]          # the api service builds the image
+
+volumes:
+  pgdata:
+  models:
+  ragline-state:

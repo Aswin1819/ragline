@@ -1,0 +1,24 @@
+# CI quality gate for bench/configs/ci.yaml (SciFact: 30 queries, 330-doc corpus,
+# real MiniLM embedder + cross-encoder on CPU).
+#
+#   python -m ragline.bench --gate bench/results/ci.json bench/thresholds.yaml
+#
+# Calibrated on 2026-12-24 (local CPU run). Observed -> threshold (slack ~0.06-0.08,
+# enough for cross-platform float noise and a model-patch release, small enough to
+# catch a broken tokenizer, chunker, fusion or metric):
+#   dense           nDCG@10 0.838  R@10 0.933
+#   bm25            nDCG@10 0.817  R@10 0.889
+#   hybrid          nDCG@10 0.878  R@10 1.000
+#   hybrid + rerank nDCG@10 0.855  R@10 1.000  p95 866 ms
+# Latency ceilings are deliberately loose (shared CI runners are slow and noisy);
+# they only catch pathological regressions such as re-loading a model per query.
+datasets:
+  scifact:
+    best_min: {ndcg@10: 0.80, recall@10: 0.93}
+    cells:
+      - {chunker: recursive-512, mode: dense, rerank: false, min: {ndcg@10: 0.76, recall@10: 0.86}, max: {p95_ms: 2000}}
+      - {chunker: recursive-512, mode: bm25, rerank: false, min: {ndcg@10: 0.74, recall@10: 0.82}, max: {p95_ms: 500}}
+      - {chunker: recursive-512, mode: hybrid, rerank: false, min: {ndcg@10: 0.80, recall@10: 0.93}, max: {p95_ms: 2000}}
+      - {chunker: recursive-512, mode: hybrid, rerank: true, min: {ndcg@10: 0.78, recall@10: 0.93}, max: {p95_ms: 10000}}
+# Heuristic judge in CI (fake LLM): a smoke test that generation + citation parsing work.
+answers_min: {faithfulness: 0.5}

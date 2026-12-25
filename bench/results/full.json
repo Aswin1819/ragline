@@ -1,0 +1,3019 @@
+{
+  "name": "full",
+  "created_at": "2026-12-24T16:22:15+00:00",
+  "env": {
+    "python": "3.12.7",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+    "cpu_count": 16,
+    "ci": false,
+    "anthropic_key": false,
+    "torch": "2.16.0+cpu",
+    "device": "cpu",
+    "ragline": "0.1.0",
+    "components": {
+      "embedder": {
+        "type": "sentence-transformers",
+        "model": "sentence-transformers/all-MiniLM-L6-v2",
+        "dim": 384
+      },
+      "reranker": {
+        "type": "cross-encoder",
+        "model": "cross-encoder/ms-marco-MiniLM-L-6-v2"
+      },
+      "llm": {
+        "type": "claude",
+        "model": "claude-code:claude-sonnet-5-6",
+        "provider": "claude-code"
+      },
+      "judge_llm": {
+        "type": "claude",
+        "model": "claude-code:claude-opus-5-6",
+        "provider": "claude-code"
+      },
+      "llm_budget": {
+        "used": 49,
+        "max": 50
+      }
+    },
+    "llm_provider": "claude_code"
+  },
+  "config": {
+    "name": "full",
+    "seed": 13,
+    "data_dir": "../../data",
+    "cache_dir": "../cache",
+    "results_dir": "../results",
+    "report_path": "../RESULTS.md",
+    "datasets": [
+      {
+        "name": "scifact",
+        "path": null,
+        "max_queries": null,
+        "chunkers": [
+          "recursive-512",
+          "fixed-256"
+        ]
+      },
+      {
+        "name": "fiqa",
+        "path": null,
+        "max_queries": 300,
+        "chunkers": [
+          "recursive-512",
+          "fixed-256"
+        ],
+        "max_corpus_docs": 15000
+      },
+      {
+        "name": "financebench",
+        "path": null,
+        "max_queries": null,
+        "chunkers": [
+          "fixed-800",
+          "recursive-800",
+          "structure-1200",
+          "semantic"
+        ],
+        "max_docs": 6,
+        "max_questions": 40
+      }
+    ],
+    "chunkers": {
+      "fixed-256": {
+        "type": "fixed",
+        "chunk_size": 256,
+        "chunk_overlap": 32
+      },
+      "recursive-512": {
+        "type": "recursive",
+        "chunk_size": 512,
+        "chunk_overlap": 64
+      },
+      "fixed-800": {
+        "type": "fixed",
+        "chunk_size": 800,
+        "chunk_overlap": 100
+      },
+      "recursive-800": {
+        "type": "recursive",
+        "chunk_size": 800,
+        "chunk_overlap": 100
+      },
+      "structure-1200": {
+        "type": "structure",
+        "max_chars": 1200
+      },
+      "semantic": {
+        "type": "semantic"
+      }
+    },
+    "modes": [
+      "dense",
+      "bm25",
+      "hybrid"
+    ],
+    "rerank": [
+      false,
+      true
+    ],
+    "embedder": {
+      "type": "sentence-transformers",
+      "model": "sentence-transformers/all-MiniLM-L6-v2"
+    },
+    "reranker": {
+      "type": "cross-encoder",
+      "model": "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    },
+    "llm": {
+      "type": "claude",
+      "model": "claude-sonnet-5-6"
+    },
+    "judge_llm": {
+      "type": "claude",
+      "model": "claude-opus-5-6"
+    },
+    "parser": {
+      "type": "auto"
+    },
+    "cleaners": [
+      {
+        "type": "normalize"
+      }
+    ],
+    "depth": 30,
+    "candidates": 50,
+    "rerank_top_n": 30,
+    "warmup": 2,
+    "batch_size": 64,
+    "answers": {
+      "enabled": true,
+      "n_queries": 20,
+      "cells": "auto",
+      "datasets": null,
+      "max_contexts": 6
+    }
+  },
+  "datasets": {
+    "scifact": {
+      "source": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/scifact.zip",
+      "split": "test",
+      "seed": 13,
+      "queries_total": 300,
+      "queries_used": 300,
+      "corpus_total": 5183,
+      "relevance": "doc",
+      "corpus_used": 5183,
+      "corpus_subsampled": false,
+      "n_queries": 300
+    },
+    "financebench": {
+      "source": "https://github.com/patronus-ai/financebench (open-source sample)",
+      "selection": "auto (most questions, then smallest PDF)",
+      "docs": [
+        "BOEING_2022_10K",
+        "AMERICANEXPRESS_2022_10K",
+        "PEPSICO_2022_10K",
+        "ULTABEAUTY_2023Q4_EARNINGS",
+        "AMCOR_2023_10K",
+        "BESTBUY_2024Q2_10Q"
+      ],
+      "corpus_used": 6,
+      "corpus_total": 84,
+      "queries_total": 150,
+      "queries_used": 30,
+      "pdf_mb": 8.45,
+      "relevance": "page",
+      "evidence_page_offset": 1,
+      "question_types": {
+        "domain-relevant": 16,
+        "novel-generated": 12,
+        "metrics-generated": 2
+      },
+      "n_queries": 30
+    },
+    "fiqa": {
+      "source": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/fiqa.zip",
+      "split": "test",
+      "seed": 13,
+      "queries_total": 648,
+      "queries_used": 300,
+      "corpus_total": 57638,
+      "relevance": "doc",
+      "corpus_used": 15000,
+      "corpus_relevant": 784,
+      "corpus_distractors": 14216,
+      "corpus_subsampled": true,
+      "n_queries": 300
+    }
+  },
+  "ingest": [
+    {
+      "dataset": "scifact",
+      "chunker": "recursive-512",
+      "seconds": 3.19,
+      "status": "done",
+      "counts": {
+        "seen": 5183,
+        "added": 0,
+        "updated": 0,
+        "unchanged": 5183,
+        "deleted": 0,
+        "failed": 0,
+        "dropped": 0,
+        "chunks_embedded": 0,
+        "chunks_reused": 0,
+        "chunks_total": 24210
+      },
+      "n_docs": 5183,
+      "n_chunks": 24210,
+      "stages": {
+        "load": {
+          "items": 5183,
+          "seconds": 0.0625,
+          "errors": 0
+        },
+        "copy_unchanged": {
+          "items": 5183,
+          "seconds": 2.5675,
+          "errors": 0
+        },
+        "activate": {
+          "items": 1,
+          "seconds": 0.0016,
+          "errors": 0
+        }
+      },
+      "state_dir": "scifact-bf6b5b5af6/recursive-512"
+    },
+    {
+      "dataset": "scifact",
+      "chunker": "fixed-256",
+      "seconds": 470.75,
+      "status": "done",
+      "counts": {
+        "seen": 5183,
+        "added": 5183,
+        "updated": 0,
+        "unchanged": 0,
+        "deleted": 0,
+        "failed": 0,
+        "dropped": 0,
+        "chunks_embedded": 36589,
+        "chunks_reused": 0,
+        "chunks_total": 36589
+      },
+      "n_docs": 5183,
+      "n_chunks": 36589,
+      "stages": {
+        "parse": {
+          "items": 5183,
+          "seconds": 0.6888,
+          "errors": 0
+        },
+        "clean": {
+          "items": 5183,
+          "seconds": 0.4499,
+          "errors": 0
+        },
+        "chunk": {
+          "items": 5183,
+          "seconds": 0.1048,
+          "errors": 0
+        },
+        "embed": {
+          "items": 36589,
+          "seconds": 460.2546,
+          "errors": 0
+        },
+        "index": {
+          "items": 5183,
+          "seconds": 8.8924,
+          "errors": 0
+        },
+        "load": {
+          "items": 5183,
+          "seconds": 465.971,
+          "errors": 0
+        },
+        "activate": {
+          "items": 1,
+          "seconds": 0.0016,
+          "errors": 0
+        }
+      },
+      "state_dir": "scifact-bf6b5b5af6/fixed-256"
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "fixed-800",
+      "seconds": 292.95,
+      "status": "done",
+      "counts": {
+        "seen": 6,
+        "added": 6,
+        "updated": 0,
+        "unchanged": 0,
+        "deleted": 0,
+        "failed": 0,
+        "dropped": 0,
+        "chunks_embedded": 4642,
+        "chunks_reused": 0,
+        "chunks_total": 4642
+      },
+      "n_docs": 6,
+      "n_chunks": 4642,
+      "stages": {
+        "load": {
+          "items": 6,
+          "seconds": 0.7658,
+          "errors": 0
+        },
+        "parse": {
+          "items": 6,
+          "seconds": 137.7966,
+          "errors": 0
+        },
+        "clean": {
+          "items": 6,
+          "seconds": 0.3487,
+          "errors": 0
+        },
+        "chunk": {
+          "items": 6,
+          "seconds": 0.2248,
+          "errors": 0
+        },
+        "embed": {
+          "items": 4642,
+          "seconds": 153.4661,
+          "errors": 0
+        },
+        "index": {
+          "items": 6,
+          "seconds": 0.271,
+          "errors": 0
+        },
+        "activate": {
+          "items": 1,
+          "seconds": 0.0003,
+          "errors": 0
+        }
+      },
+      "state_dir": "financebench-e8d32de84e/fixed-800"
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "recursive-800",
+      "seconds": 337.19,
+      "status": "done",
+      "counts": {
+        "seen": 6,
+        "added": 6,
+        "updated": 0,
+        "unchanged": 0,
+        "deleted": 0,
+        "failed": 0,
+        "dropped": 0,
+        "chunks_embedded": 5717,
+        "chunks_reused": 0,
+        "chunks_total": 5717
+      },
+      "n_docs": 6,
+      "n_chunks": 5717,
+      "stages": {
+        "load": {
+          "items": 6,
+          "seconds": 0.0063,
+          "errors": 0
+        },
+        "parse": {
+          "items": 6,
+          "seconds": 129.1087,
+          "errors": 0
+        },
+        "clean": {
+          "items": 6,
+          "seconds": 0.3362,
+          "errors": 0
+        },
+        "chunk": {
+          "items": 6,
+          "seconds": 0.2761,
+          "errors": 0
+        },
+        "embed": {
+          "items": 5717,
+          "seconds": 207.0601,
+          "errors": 0
+        },
+        "index": {
+          "items": 6,
+          "seconds": 0.3564,
+          "errors": 0
+        },
+        "activate": {
+          "items": 1,
+          "seconds": 0.0002,
+          "errors": 0
+        }
+      },
+      "state_dir": "financebench-e8d32de84e/recursive-800"
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200",
+      "seconds": 435.84,
+      "status": "done",
+      "counts": {
+        "seen": 6,
+        "added": 6,
+        "updated": 0,
+        "unchanged": 0,
+        "deleted": 0,
+        "failed": 0,
+        "dropped": 0,
+        "chunks_embedded": 5319,
+        "chunks_reused": 0,
+        "chunks_total": 5319
+      },
+      "n_docs": 6,
+      "n_chunks": 5319,
+      "stages": {
+        "load": {
+          "items": 6,
+          "seconds": 0.013,
+          "errors": 0
+        },
+        "parse": {
+          "items": 6,
+          "seconds": 211.356,
+          "errors": 0
+        },
+        "clean": {
+          "items": 6,
+          "seconds": 0.634,
+          "errors": 0
+        },
+        "chunk": {
+          "items": 6,
+          "seconds": 0.0665,
+          "errors": 0
+        },
+        "embed": {
+          "items": 5319,
+          "seconds": 223.2199,
+          "errors": 0
+        },
+        "index": {
+          "items": 6,
+          "seconds": 0.4865,
+          "errors": 0
+        },
+        "activate": {
+          "items": 1,
+          "seconds": 0.0004,
+          "errors": 0
+        }
+      },
+      "state_dir": "financebench-e8d32de84e/structure-1200"
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "semantic",
+      "seconds": 1263.01,
+      "status": "done",
+      "counts": {
+        "seen": 6,
+        "added": 6,
+        "updated": 0,
+        "unchanged": 0,
+        "deleted": 0,
+        "failed": 0,
+        "dropped": 0,
+        "chunks_embedded": 4167,
+        "chunks_reused": 0,
+        "chunks_total": 4167
+      },
+      "n_docs": 6,
+      "n_chunks": 4167,
+      "stages": {
+        "load": {
+          "items": 6,
+          "seconds": 0.0213,
+          "errors": 0
+        },
+        "parse": {
+          "items": 6,
+          "seconds": 218.2604,
+          "errors": 0
+        },
+        "clean": {
+          "items": 6,
+          "seconds": 0.5138,
+          "errors": 0
+        },
+        "chunk": {
+          "items": 6,
+          "seconds": 775.3068,
+          "errors": 0
+        },
+        "embed": {
+          "items": 4167,
+          "seconds": 268.2675,
+          "errors": 0
+        },
+        "index": {
+          "items": 6,
+          "seconds": 0.5522,
+          "errors": 0
+        },
+        "activate": {
+          "items": 1,
+          "seconds": 0.0173,
+          "errors": 0
+        }
+      },
+      "state_dir": "financebench-e8d32de84e/semantic"
+    },
+    {
+      "dataset": "fiqa",
+      "chunker": "recursive-512",
+      "seconds": 1077.53,
+      "status": "done",
+      "counts": {
+        "seen": 15000,
+        "added": 15000,
+        "updated": 0,
+        "unchanged": 0,
+        "deleted": 0,
+        "failed": 0,
+        "dropped": 14,
+        "chunks_embedded": 31928,
+        "chunks_reused": 59,
+        "chunks_total": 31987
+      },
+      "n_docs": 14986,
+      "n_chunks": 31987,
+      "stages": {
+        "parse": {
+          "items": 15000,
+          "seconds": 0.9015,
+          "errors": 0
+        },
+        "clean": {
+          "items": 15000,
+          "seconds": 1.0345,
+          "errors": 0
+        },
+        "chunk": {
+          "items": 14986,
+          "seconds": 0.3032,
+          "errors": 0
+        },
+        "embed": {
+          "items": 31987,
+          "seconds": 1063.4255,
+          "errors": 0
+        },
+        "index": {
+          "items": 14986,
+          "seconds": 10.5249,
+          "errors": 0
+        },
+        "load": {
+          "items": 15000,
+          "seconds": 1075.0216,
+          "errors": 0
+        },
+        "activate": {
+          "items": 1,
+          "seconds": 0.0019,
+          "errors": 0
+        }
+      },
+      "state_dir": "fiqa-a3f24cc196/recursive-512"
+    },
+    {
+      "dataset": "fiqa",
+      "chunker": "fixed-256",
+      "seconds": 1057.7,
+      "status": "done",
+      "counts": {
+        "seen": 15000,
+        "added": 15000,
+        "updated": 0,
+        "unchanged": 0,
+        "deleted": 0,
+        "failed": 0,
+        "dropped": 14,
+        "chunks_embedded": 57212,
+        "chunks_reused": 34,
+        "chunks_total": 57246
+      },
+      "n_docs": 14986,
+      "n_chunks": 57246,
+      "stages": {
+        "parse": {
+          "items": 15000,
+          "seconds": 0.8261,
+          "errors": 0
+        },
+        "clean": {
+          "items": 15000,
+          "seconds": 0.9279,
+          "errors": 0
+        },
+        "chunk": {
+          "items": 14986,
+          "seconds": 0.198,
+          "errors": 0
+        },
+        "embed": {
+          "items": 57246,
+          "seconds": 1049.666,
+          "errors": 0
+        },
+        "index": {
+          "items": 14986,
+          "seconds": 4.9866,
+          "errors": 0
+        },
+        "load": {
+          "items": 15000,
+          "seconds": 1056.2432,
+          "errors": 0
+        },
+        "activate": {
+          "items": 1,
+          "seconds": 0.0004,
+          "errors": 0
+        }
+      },
+      "state_dir": "fiqa-a3f24cc196/fixed-256"
+    }
+  ],
+  "rows": [
+    {
+      "dataset": "scifact",
+      "chunker": "recursive-512",
+      "mode": "dense",
+      "rerank": false,
+      "recall@5": 0.7562,
+      "precision@5": 0.1667,
+      "mrr@5": 0.6407,
+      "hit@5": 0.77,
+      "recall@10": 0.836,
+      "precision@10": 0.094,
+      "mrr@10": 0.6509,
+      "hit@10": 0.8467,
+      "ndcg@10": 0.6934,
+      "p50_ms": 13.46,
+      "p95_ms": 27.55,
+      "mean_ms": 15.72,
+      "stage_ms": {
+        "embed": 13.3,
+        "dense": 2.34,
+        "total": 15.64
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 24210
+    },
+    {
+      "dataset": "scifact",
+      "chunker": "recursive-512",
+      "mode": "dense",
+      "rerank": true,
+      "recall@5": 0.7559,
+      "precision@5": 0.1667,
+      "mrr@5": 0.6624,
+      "hit@5": 0.7733,
+      "recall@10": 0.8233,
+      "precision@10": 0.0927,
+      "mrr@10": 0.6709,
+      "hit@10": 0.8333,
+      "ndcg@10": 0.702,
+      "p50_ms": 821.46,
+      "p95_ms": 1408.16,
+      "mean_ms": 882.52,
+      "stage_ms": {
+        "embed": 17.66,
+        "dense": 2.51,
+        "rerank": 862.23,
+        "total": 882.42
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 24210
+    },
+    {
+      "dataset": "scifact",
+      "chunker": "recursive-512",
+      "mode": "bm25",
+      "rerank": false,
+      "recall@5": 0.6667,
+      "precision@5": 0.1427,
+      "mrr@5": 0.5638,
+      "hit@5": 0.69,
+      "recall@10": 0.7481,
+      "precision@10": 0.0817,
+      "mrr@10": 0.5736,
+      "hit@10": 0.7667,
+      "ndcg@10": 0.6091,
+      "p50_ms": 0.34,
+      "p95_ms": 0.54,
+      "mean_ms": 0.35,
+      "stage_ms": {
+        "bm25": 0.33,
+        "total": 0.33
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 24210
+    },
+    {
+      "dataset": "scifact",
+      "chunker": "recursive-512",
+      "mode": "bm25",
+      "rerank": true,
+      "recall@5": 0.7213,
+      "precision@5": 0.1567,
+      "mrr@5": 0.6343,
+      "hit@5": 0.7433,
+      "recall@10": 0.7836,
+      "precision@10": 0.086,
+      "mrr@10": 0.6421,
+      "hit@10": 0.8033,
+      "ndcg@10": 0.6697,
+      "p50_ms": 782.65,
+      "p95_ms": 1248.92,
+      "mean_ms": 826.5,
+      "stage_ms": {
+        "bm25": 0.63,
+        "rerank": 825.78,
+        "total": 826.41
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 24210
+    },
+    {
+      "dataset": "scifact",
+      "chunker": "recursive-512",
+      "mode": "hybrid",
+      "rerank": false,
+      "recall@5": 0.7702,
+      "precision@5": 0.1673,
+      "mrr@5": 0.6379,
+      "hit@5": 0.79,
+      "recall@10": 0.8423,
+      "precision@10": 0.0933,
+      "mrr@10": 0.647,
+      "hit@10": 0.8567,
+      "ndcg@10": 0.6914,
+      "p50_ms": 15.14,
+      "p95_ms": 20.9,
+      "mean_ms": 15.47,
+      "stage_ms": {
+        "embed": 12.37,
+        "dense": 2.33,
+        "bm25": 0.49,
+        "fuse": 0.19,
+        "total": 15.38
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 24210
+    },
+    {
+      "dataset": "scifact",
+      "chunker": "recursive-512",
+      "mode": "hybrid",
+      "rerank": true,
+      "recall@5": 0.7567,
+      "precision@5": 0.1667,
+      "mrr@5": 0.6578,
+      "hit@5": 0.7767,
+      "recall@10": 0.8433,
+      "precision@10": 0.0947,
+      "mrr@10": 0.6677,
+      "hit@10": 0.8533,
+      "ndcg@10": 0.7041,
+      "p50_ms": 796.84,
+      "p95_ms": 1364.74,
+      "mean_ms": 854.76,
+      "stage_ms": {
+        "embed": 17.21,
+        "dense": 2.45,
+        "bm25": 0.52,
+        "fuse": 0.19,
+        "rerank": 834.22,
+        "total": 854.6
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 24210
+    },
+    {
+      "dataset": "scifact",
+      "chunker": "fixed-256",
+      "mode": "dense",
+      "rerank": false,
+      "recall@5": 0.7421,
+      "precision@5": 0.1653,
+      "mrr@5": 0.6413,
+      "hit@5": 0.7633,
+      "recall@10": 0.8204,
+      "precision@10": 0.0923,
+      "mrr@10": 0.6506,
+      "hit@10": 0.8333,
+      "ndcg@10": 0.6864,
+      "p50_ms": 12.02,
+      "p95_ms": 15.84,
+      "mean_ms": 12.32,
+      "stage_ms": {
+        "embed": 9.28,
+        "dense": 2.98,
+        "total": 12.26
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 36589
+    },
+    {
+      "dataset": "scifact",
+      "chunker": "fixed-256",
+      "mode": "dense",
+      "rerank": true,
+      "recall@5": 0.7557,
+      "precision@5": 0.166,
+      "mrr@5": 0.6402,
+      "hit@5": 0.7833,
+      "recall@10": 0.8257,
+      "precision@10": 0.0933,
+      "mrr@10": 0.6472,
+      "hit@10": 0.8367,
+      "ndcg@10": 0.6836,
+      "p50_ms": 360.98,
+      "p95_ms": 522.61,
+      "mean_ms": 376.95,
+      "stage_ms": {
+        "embed": 9.75,
+        "dense": 3.07,
+        "rerank": 364.04,
+        "total": 376.87
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 36589
+    },
+    {
+      "dataset": "scifact",
+      "chunker": "fixed-256",
+      "mode": "bm25",
+      "rerank": false,
+      "recall@5": 0.6464,
+      "precision@5": 0.138,
+      "mrr@5": 0.5495,
+      "hit@5": 0.67,
+      "recall@10": 0.7456,
+      "precision@10": 0.081,
+      "mrr@10": 0.5625,
+      "hit@10": 0.7667,
+      "ndcg@10": 0.6013,
+      "p50_ms": 0.31,
+      "p95_ms": 0.47,
+      "mean_ms": 0.33,
+      "stage_ms": {
+        "bm25": 0.31,
+        "total": 0.31
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 36589
+    },
+    {
+      "dataset": "scifact",
+      "chunker": "fixed-256",
+      "mode": "bm25",
+      "rerank": true,
+      "recall@5": 0.723,
+      "precision@5": 0.1567,
+      "mrr@5": 0.6215,
+      "hit@5": 0.7533,
+      "recall@10": 0.7727,
+      "precision@10": 0.085,
+      "mrr@10": 0.6276,
+      "hit@10": 0.7967,
+      "ndcg@10": 0.6546,
+      "p50_ms": 346.47,
+      "p95_ms": 491.12,
+      "mean_ms": 358.33,
+      "stage_ms": {
+        "bm25": 0.54,
+        "rerank": 357.71,
+        "total": 358.25
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 36589
+    },
+    {
+      "dataset": "scifact",
+      "chunker": "fixed-256",
+      "mode": "hybrid",
+      "rerank": false,
+      "recall@5": 0.7468,
+      "precision@5": 0.1627,
+      "mrr@5": 0.6345,
+      "hit@5": 0.7767,
+      "recall@10": 0.8221,
+      "precision@10": 0.0913,
+      "mrr@10": 0.6434,
+      "hit@10": 0.84,
+      "ndcg@10": 0.6799,
+      "p50_ms": 11.88,
+      "p95_ms": 14.37,
+      "mean_ms": 12.17,
+      "stage_ms": {
+        "embed": 8.61,
+        "dense": 2.88,
+        "bm25": 0.45,
+        "fuse": 0.15,
+        "total": 12.1
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 36589
+    },
+    {
+      "dataset": "scifact",
+      "chunker": "fixed-256",
+      "mode": "hybrid",
+      "rerank": true,
+      "recall@5": 0.7663,
+      "precision@5": 0.168,
+      "mrr@5": 0.6464,
+      "hit@5": 0.7933,
+      "recall@10": 0.8429,
+      "precision@10": 0.0947,
+      "mrr@10": 0.6549,
+      "hit@10": 0.8567,
+      "ndcg@10": 0.6932,
+      "p50_ms": 361.75,
+      "p95_ms": 503.38,
+      "mean_ms": 371.53,
+      "stage_ms": {
+        "embed": 9.52,
+        "dense": 2.96,
+        "bm25": 0.46,
+        "fuse": 0.15,
+        "rerank": 358.31,
+        "total": 371.4
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 36589
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "fixed-800",
+      "mode": "dense",
+      "rerank": false,
+      "recall@5": 0.2833,
+      "precision@5": 0.0667,
+      "mrr@5": 0.1539,
+      "hit@5": 0.3,
+      "recall@10": 0.4,
+      "precision@10": 0.06,
+      "mrr@10": 0.1693,
+      "hit@10": 0.4333,
+      "ndcg@10": 0.219,
+      "p50_ms": 9.29,
+      "p95_ms": 13.66,
+      "mean_ms": 9.76,
+      "stage_ms": {
+        "embed": 9.03,
+        "dense": 0.66,
+        "total": 9.7
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 4642
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "fixed-800",
+      "mode": "dense",
+      "rerank": true,
+      "recall@5": 0.3833,
+      "precision@5": 0.1,
+      "mrr@5": 0.2706,
+      "hit@5": 0.4,
+      "recall@10": 0.4667,
+      "precision@10": 0.0767,
+      "mrr@10": 0.285,
+      "hit@10": 0.5,
+      "ndcg@10": 0.3251,
+      "p50_ms": 1192.25,
+      "p95_ms": 1620.44,
+      "mean_ms": 1236.12,
+      "stage_ms": {
+        "embed": 9.2,
+        "dense": 0.68,
+        "rerank": 1226.15,
+        "total": 1236.04
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 4642
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "fixed-800",
+      "mode": "bm25",
+      "rerank": false,
+      "recall@5": 0.2333,
+      "precision@5": 0.08,
+      "mrr@5": 0.1511,
+      "hit@5": 0.2667,
+      "recall@10": 0.3,
+      "precision@10": 0.0533,
+      "mrr@10": 0.16,
+      "hit@10": 0.3333,
+      "ndcg@10": 0.183,
+      "p50_ms": 0.17,
+      "p95_ms": 0.25,
+      "mean_ms": 0.19,
+      "stage_ms": {
+        "bm25": 0.17,
+        "total": 0.17
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 4642
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "fixed-800",
+      "mode": "bm25",
+      "rerank": true,
+      "recall@5": 0.2833,
+      "precision@5": 0.1,
+      "mrr@5": 0.2844,
+      "hit@5": 0.3333,
+      "recall@10": 0.35,
+      "precision@10": 0.06,
+      "mrr@10": 0.2933,
+      "hit@10": 0.4,
+      "ndcg@10": 0.287,
+      "p50_ms": 1351.58,
+      "p95_ms": 1575.46,
+      "mean_ms": 1284.99,
+      "stage_ms": {
+        "bm25": 0.3,
+        "rerank": 1284.62,
+        "total": 1284.91
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 4642
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "fixed-800",
+      "mode": "hybrid",
+      "rerank": false,
+      "recall@5": 0.3,
+      "precision@5": 0.0867,
+      "mrr@5": 0.2344,
+      "hit@5": 0.3333,
+      "recall@10": 0.3778,
+      "precision@10": 0.0567,
+      "mrr@10": 0.2466,
+      "hit@10": 0.4333,
+      "ndcg@10": 0.2594,
+      "p50_ms": 9.85,
+      "p95_ms": 13.06,
+      "mean_ms": 10.12,
+      "stage_ms": {
+        "embed": 8.9,
+        "dense": 0.7,
+        "bm25": 0.26,
+        "fuse": 0.18,
+        "total": 10.04
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 4642
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "fixed-800",
+      "mode": "hybrid",
+      "rerank": true,
+      "recall@5": 0.3333,
+      "precision@5": 0.1,
+      "mrr@5": 0.2678,
+      "hit@5": 0.3667,
+      "recall@10": 0.4333,
+      "precision@10": 0.07,
+      "mrr@10": 0.2808,
+      "hit@10": 0.4667,
+      "ndcg@10": 0.3052,
+      "p50_ms": 1354.77,
+      "p95_ms": 1671.78,
+      "mean_ms": 1281.23,
+      "stage_ms": {
+        "embed": 9.53,
+        "dense": 0.75,
+        "bm25": 0.29,
+        "fuse": 0.16,
+        "rerank": 1270.35,
+        "total": 1281.09
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 4642
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "recursive-800",
+      "mode": "dense",
+      "rerank": false,
+      "recall@5": 0.3667,
+      "precision@5": 0.1,
+      "mrr@5": 0.2472,
+      "hit@5": 0.3667,
+      "recall@10": 0.4333,
+      "precision@10": 0.0667,
+      "mrr@10": 0.2557,
+      "hit@10": 0.4333,
+      "ndcg@10": 0.2986,
+      "p50_ms": 9.55,
+      "p95_ms": 13.21,
+      "mean_ms": 10.01,
+      "stage_ms": {
+        "embed": 9.19,
+        "dense": 0.76,
+        "total": 9.95
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5717
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "recursive-800",
+      "mode": "dense",
+      "rerank": true,
+      "recall@5": 0.4,
+      "precision@5": 0.1,
+      "mrr@5": 0.23,
+      "hit@5": 0.4,
+      "recall@10": 0.4833,
+      "precision@10": 0.08,
+      "mrr@10": 0.2416,
+      "hit@10": 0.5,
+      "ndcg@10": 0.2989,
+      "p50_ms": 1182.81,
+      "p95_ms": 1781.43,
+      "mean_ms": 1266.92,
+      "stage_ms": {
+        "embed": 10.37,
+        "dense": 0.85,
+        "rerank": 1255.62,
+        "total": 1266.84
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5717
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "recursive-800",
+      "mode": "bm25",
+      "rerank": false,
+      "recall@5": 0.2667,
+      "precision@5": 0.0733,
+      "mrr@5": 0.1244,
+      "hit@5": 0.3,
+      "recall@10": 0.3333,
+      "precision@10": 0.0567,
+      "mrr@10": 0.1323,
+      "hit@10": 0.3667,
+      "ndcg@10": 0.1776,
+      "p50_ms": 0.2,
+      "p95_ms": 0.31,
+      "mean_ms": 0.21,
+      "stage_ms": {
+        "bm25": 0.19,
+        "total": 0.19
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5717
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "recursive-800",
+      "mode": "bm25",
+      "rerank": true,
+      "recall@5": 0.35,
+      "precision@5": 0.1133,
+      "mrr@5": 0.2678,
+      "hit@5": 0.4,
+      "recall@10": 0.35,
+      "precision@10": 0.06,
+      "mrr@10": 0.2678,
+      "hit@10": 0.4,
+      "ndcg@10": 0.2722,
+      "p50_ms": 1397.25,
+      "p95_ms": 1688.3,
+      "mean_ms": 1325.74,
+      "stage_ms": {
+        "bm25": 0.34,
+        "rerank": 1325.32,
+        "total": 1325.65
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5717
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "recursive-800",
+      "mode": "hybrid",
+      "rerank": false,
+      "recall@5": 0.35,
+      "precision@5": 0.1067,
+      "mrr@5": 0.2022,
+      "hit@5": 0.3667,
+      "recall@10": 0.4111,
+      "precision@10": 0.07,
+      "mrr@10": 0.2137,
+      "hit@10": 0.4667,
+      "ndcg@10": 0.2519,
+      "p50_ms": 10.95,
+      "p95_ms": 14.82,
+      "mean_ms": 10.88,
+      "stage_ms": {
+        "embed": 9.65,
+        "dense": 0.74,
+        "bm25": 0.27,
+        "fuse": 0.14,
+        "total": 10.81
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5717
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "recursive-800",
+      "mode": "hybrid",
+      "rerank": true,
+      "recall@5": 0.3833,
+      "precision@5": 0.1,
+      "mrr@5": 0.2356,
+      "hit@5": 0.4,
+      "recall@10": 0.4333,
+      "precision@10": 0.0767,
+      "mrr@10": 0.2453,
+      "hit@10": 0.4667,
+      "ndcg@10": 0.2868,
+      "p50_ms": 1430.3,
+      "p95_ms": 1872.64,
+      "mean_ms": 1372.85,
+      "stage_ms": {
+        "embed": 10.39,
+        "dense": 0.84,
+        "bm25": 0.31,
+        "fuse": 0.15,
+        "rerank": 1361.01,
+        "total": 1372.71
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5717
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200",
+      "mode": "dense",
+      "rerank": false,
+      "recall@5": 0.3,
+      "precision@5": 0.08,
+      "mrr@5": 0.2194,
+      "hit@5": 0.3,
+      "recall@10": 0.4944,
+      "precision@10": 0.0767,
+      "mrr@10": 0.2561,
+      "hit@10": 0.5333,
+      "ndcg@10": 0.3097,
+      "p50_ms": 16.68,
+      "p95_ms": 25.23,
+      "mean_ms": 17.17,
+      "stage_ms": {
+        "embed": 16.1,
+        "dense": 0.98,
+        "total": 17.08
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5319
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200",
+      "mode": "dense",
+      "rerank": true,
+      "recall@5": 0.4444,
+      "precision@5": 0.12,
+      "mrr@5": 0.2789,
+      "hit@5": 0.4667,
+      "recall@10": 0.5389,
+      "precision@10": 0.09,
+      "mrr@10": 0.2948,
+      "hit@10": 0.5667,
+      "ndcg@10": 0.3519,
+      "p50_ms": 3238.27,
+      "p95_ms": 4388.31,
+      "mean_ms": 3318.31,
+      "stage_ms": {
+        "embed": 17.73,
+        "dense": 1.0,
+        "rerank": 3299.47,
+        "total": 3318.2
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5319
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200",
+      "mode": "bm25",
+      "rerank": false,
+      "recall@5": 0.2833,
+      "precision@5": 0.0667,
+      "mrr@5": 0.1411,
+      "hit@5": 0.3,
+      "recall@10": 0.35,
+      "precision@10": 0.0533,
+      "mrr@10": 0.1514,
+      "hit@10": 0.3667,
+      "ndcg@10": 0.1933,
+      "p50_ms": 0.62,
+      "p95_ms": 0.79,
+      "mean_ms": 0.61,
+      "stage_ms": {
+        "bm25": 0.54,
+        "total": 0.54
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5319
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200",
+      "mode": "bm25",
+      "rerank": true,
+      "recall@5": 0.3833,
+      "precision@5": 0.1333,
+      "mrr@5": 0.2594,
+      "hit@5": 0.4,
+      "recall@10": 0.5167,
+      "precision@10": 0.0867,
+      "mrr@10": 0.2795,
+      "hit@10": 0.5333,
+      "ndcg@10": 0.3273,
+      "p50_ms": 3154.35,
+      "p95_ms": 3904.1,
+      "mean_ms": 2912.73,
+      "stage_ms": {
+        "bm25": 0.46,
+        "rerank": 2912.17,
+        "total": 2912.63
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5319
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200",
+      "mode": "hybrid",
+      "rerank": false,
+      "recall@5": 0.3833,
+      "precision@5": 0.0933,
+      "mrr@5": 0.2606,
+      "hit@5": 0.4,
+      "recall@10": 0.5,
+      "precision@10": 0.0733,
+      "mrr@10": 0.2775,
+      "hit@10": 0.5333,
+      "ndcg@10": 0.3201,
+      "p50_ms": 16.4,
+      "p95_ms": 23.15,
+      "mean_ms": 17.7,
+      "stage_ms": {
+        "embed": 16.11,
+        "dense": 0.86,
+        "bm25": 0.41,
+        "fuse": 0.21,
+        "total": 17.6
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5319
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200",
+      "mode": "hybrid",
+      "rerank": true,
+      "recall@5": 0.4944,
+      "precision@5": 0.14,
+      "mrr@5": 0.3233,
+      "hit@5": 0.5333,
+      "recall@10": 0.5944,
+      "precision@10": 0.1033,
+      "mrr@10": 0.3378,
+      "hit@10": 0.6333,
+      "ndcg@10": 0.3935,
+      "p50_ms": 3164.19,
+      "p95_ms": 3892.09,
+      "mean_ms": 3063.99,
+      "stage_ms": {
+        "embed": 15.0,
+        "dense": 0.78,
+        "bm25": 0.4,
+        "fuse": 0.22,
+        "rerank": 3047.42,
+        "total": 3063.83
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 5319
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "semantic",
+      "mode": "dense",
+      "rerank": false,
+      "recall@5": 0.3,
+      "precision@5": 0.0733,
+      "mrr@5": 0.2222,
+      "hit@5": 0.3,
+      "recall@10": 0.4167,
+      "precision@10": 0.06,
+      "mrr@10": 0.2385,
+      "hit@10": 0.4333,
+      "ndcg@10": 0.2798,
+      "p50_ms": 14.99,
+      "p95_ms": 22.17,
+      "mean_ms": 15.83,
+      "stage_ms": {
+        "embed": 14.9,
+        "dense": 0.84,
+        "total": 15.75
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 4167
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "semantic",
+      "mode": "dense",
+      "rerank": true,
+      "recall@5": 0.3,
+      "precision@5": 0.0667,
+      "mrr@5": 0.2,
+      "hit@5": 0.3,
+      "recall@10": 0.4,
+      "precision@10": 0.0667,
+      "mrr@10": 0.2164,
+      "hit@10": 0.4333,
+      "ndcg@10": 0.2593,
+      "p50_ms": 3125.22,
+      "p95_ms": 5618.16,
+      "mean_ms": 3414.87,
+      "stage_ms": {
+        "embed": 26.17,
+        "dense": 0.92,
+        "rerank": 3387.67,
+        "total": 3414.76
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 4167
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "semantic",
+      "mode": "bm25",
+      "rerank": false,
+      "recall@5": 0.1833,
+      "precision@5": 0.0533,
+      "mrr@5": 0.1233,
+      "hit@5": 0.2,
+      "recall@10": 0.3167,
+      "precision@10": 0.05,
+      "mrr@10": 0.1453,
+      "hit@10": 0.3667,
+      "ndcg@10": 0.1829,
+      "p50_ms": 0.47,
+      "p95_ms": 0.63,
+      "mean_ms": 0.48,
+      "stage_ms": {
+        "bm25": 0.43,
+        "total": 0.43
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 4167
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "semantic",
+      "mode": "bm25",
+      "rerank": true,
+      "recall@5": 0.3,
+      "precision@5": 0.0667,
+      "mrr@5": 0.2389,
+      "hit@5": 0.3333,
+      "recall@10": 0.3167,
+      "precision@10": 0.0467,
+      "mrr@10": 0.2426,
+      "hit@10": 0.3667,
+      "ndcg@10": 0.2482,
+      "p50_ms": 3354.79,
+      "p95_ms": 4225.41,
+      "mean_ms": 3195.96,
+      "stage_ms": {
+        "bm25": 0.46,
+        "rerank": 3195.39,
+        "total": 3195.85
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 4167
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "semantic",
+      "mode": "hybrid",
+      "rerank": false,
+      "recall@5": 0.25,
+      "precision@5": 0.06,
+      "mrr@5": 0.1694,
+      "hit@5": 0.2667,
+      "recall@10": 0.3167,
+      "precision@10": 0.0433,
+      "mrr@10": 0.1769,
+      "hit@10": 0.3333,
+      "ndcg@10": 0.206,
+      "p50_ms": 14.96,
+      "p95_ms": 19.74,
+      "mean_ms": 15.15,
+      "stage_ms": {
+        "embed": 13.75,
+        "dense": 0.78,
+        "bm25": 0.34,
+        "fuse": 0.18,
+        "total": 15.06
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 4167
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "semantic",
+      "mode": "hybrid",
+      "rerank": true,
+      "recall@5": 0.3167,
+      "precision@5": 0.0733,
+      "mrr@5": 0.2178,
+      "hit@5": 0.3333,
+      "recall@10": 0.4167,
+      "precision@10": 0.07,
+      "mrr@10": 0.2356,
+      "hit@10": 0.4667,
+      "ndcg@10": 0.2768,
+      "p50_ms": 3017.01,
+      "p95_ms": 4099.05,
+      "mean_ms": 3136.35,
+      "stage_ms": {
+        "embed": 16.24,
+        "dense": 0.85,
+        "bm25": 0.42,
+        "fuse": 0.23,
+        "rerank": 3118.43,
+        "total": 3136.18
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 30,
+      "relevance": "page",
+      "n_chunks": 4167
+    },
+    {
+      "dataset": "fiqa",
+      "chunker": "recursive-512",
+      "mode": "dense",
+      "rerank": false,
+      "recall@5": 0.489,
+      "precision@5": 0.2173,
+      "mrr@5": 0.5641,
+      "hit@5": 0.7033,
+      "recall@10": 0.5753,
+      "precision@10": 0.1357,
+      "mrr@10": 0.5733,
+      "hit@10": 0.7733,
+      "ndcg@10": 0.4959,
+      "p50_ms": 14.07,
+      "p95_ms": 16.62,
+      "mean_ms": 14.04,
+      "stage_ms": {
+        "embed": 10.97,
+        "dense": 2.99,
+        "total": 13.96
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 31987
+    },
+    {
+      "dataset": "fiqa",
+      "chunker": "recursive-512",
+      "mode": "dense",
+      "rerank": true,
+      "recall@5": 0.4952,
+      "precision@5": 0.2167,
+      "mrr@5": 0.5666,
+      "hit@5": 0.7067,
+      "recall@10": 0.587,
+      "precision@10": 0.138,
+      "mrr@10": 0.5772,
+      "hit@10": 0.7833,
+      "ndcg@10": 0.5047,
+      "p50_ms": 788.06,
+      "p95_ms": 967.25,
+      "mean_ms": 794.56,
+      "stage_ms": {
+        "embed": 11.16,
+        "dense": 3.0,
+        "rerank": 780.32,
+        "total": 794.48
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 31987
+    },
+    {
+      "dataset": "fiqa",
+      "chunker": "recursive-512",
+      "mode": "bm25",
+      "rerank": false,
+      "recall@5": 0.3264,
+      "precision@5": 0.1433,
+      "mrr@5": 0.3799,
+      "hit@5": 0.5,
+      "recall@10": 0.4016,
+      "precision@10": 0.0917,
+      "mrr@10": 0.3923,
+      "hit@10": 0.5933,
+      "ndcg@10": 0.3321,
+      "p50_ms": 0.48,
+      "p95_ms": 0.73,
+      "mean_ms": 0.5,
+      "stage_ms": {
+        "bm25": 0.47,
+        "total": 0.48
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 31987
+    },
+    {
+      "dataset": "fiqa",
+      "chunker": "recursive-512",
+      "mode": "bm25",
+      "rerank": true,
+      "recall@5": 0.3936,
+      "precision@5": 0.168,
+      "mrr@5": 0.4892,
+      "hit@5": 0.5867,
+      "recall@10": 0.4373,
+      "precision@10": 0.1,
+      "mrr@10": 0.4949,
+      "hit@10": 0.63,
+      "ndcg@10": 0.4033,
+      "p50_ms": 783.36,
+      "p95_ms": 989.73,
+      "mean_ms": 794.76,
+      "stage_ms": {
+        "bm25": 0.68,
+        "rerank": 793.99,
+        "total": 794.67
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 31987
+    },
+    {
+      "dataset": "fiqa",
+      "chunker": "recursive-512",
+      "mode": "hybrid",
+      "rerank": false,
+      "recall@5": 0.459,
+      "precision@5": 0.1993,
+      "mrr@5": 0.5131,
+      "hit@5": 0.68,
+      "recall@10": 0.5471,
+      "precision@10": 0.1257,
+      "mrr@10": 0.5225,
+      "hit@10": 0.75,
+      "ndcg@10": 0.4558,
+      "p50_ms": 14.81,
+      "p95_ms": 16.93,
+      "mean_ms": 14.79,
+      "stage_ms": {
+        "embed": 10.92,
+        "dense": 2.96,
+        "bm25": 0.62,
+        "fuse": 0.19,
+        "total": 14.7
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 31987
+    },
+    {
+      "dataset": "fiqa",
+      "chunker": "recursive-512",
+      "mode": "hybrid",
+      "rerank": true,
+      "recall@5": 0.4736,
+      "precision@5": 0.206,
+      "mrr@5": 0.5539,
+      "hit@5": 0.6867,
+      "recall@10": 0.5611,
+      "precision@10": 0.1293,
+      "mrr@10": 0.5643,
+      "hit@10": 0.7667,
+      "ndcg@10": 0.488,
+      "p50_ms": 793.19,
+      "p95_ms": 980.08,
+      "mean_ms": 801.27,
+      "stage_ms": {
+        "embed": 11.29,
+        "dense": 3.0,
+        "bm25": 0.62,
+        "fuse": 0.2,
+        "rerank": 786.0,
+        "total": 801.12
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 31987
+    },
+    {
+      "dataset": "fiqa",
+      "chunker": "fixed-256",
+      "mode": "dense",
+      "rerank": false,
+      "recall@5": 0.4513,
+      "precision@5": 0.204,
+      "mrr@5": 0.5169,
+      "hit@5": 0.65,
+      "recall@10": 0.5439,
+      "precision@10": 0.1273,
+      "mrr@10": 0.5281,
+      "hit@10": 0.7333,
+      "ndcg@10": 0.4556,
+      "p50_ms": 15.17,
+      "p95_ms": 18.41,
+      "mean_ms": 15.52,
+      "stage_ms": {
+        "embed": 10.73,
+        "dense": 4.71,
+        "total": 15.44
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 57246
+    },
+    {
+      "dataset": "fiqa",
+      "chunker": "fixed-256",
+      "mode": "dense",
+      "rerank": true,
+      "recall@5": 0.4791,
+      "precision@5": 0.2087,
+      "mrr@5": 0.5347,
+      "hit@5": 0.6667,
+      "recall@10": 0.5478,
+      "precision@10": 0.1297,
+      "mrr@10": 0.5427,
+      "hit@10": 0.7267,
+      "ndcg@10": 0.4754,
+      "p50_ms": 478.71,
+      "p95_ms": 578.09,
+      "mean_ms": 477.94,
+      "stage_ms": {
+        "embed": 11.1,
+        "dense": 4.83,
+        "rerank": 461.92,
+        "total": 477.86
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 57246
+    },
+    {
+      "dataset": "fiqa",
+      "chunker": "fixed-256",
+      "mode": "bm25",
+      "rerank": false,
+      "recall@5": 0.3005,
+      "precision@5": 0.1293,
+      "mrr@5": 0.3634,
+      "hit@5": 0.4767,
+      "recall@10": 0.3806,
+      "precision@10": 0.0857,
+      "mrr@10": 0.3765,
+      "hit@10": 0.57,
+      "ndcg@10": 0.3114,
+      "p50_ms": 0.54,
+      "p95_ms": 0.83,
+      "mean_ms": 0.57,
+      "stage_ms": {
+        "bm25": 0.54,
+        "total": 0.55
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 57246
+    },
+    {
+      "dataset": "fiqa",
+      "chunker": "fixed-256",
+      "mode": "bm25",
+      "rerank": true,
+      "recall@5": 0.3853,
+      "precision@5": 0.1673,
+      "mrr@5": 0.4727,
+      "hit@5": 0.59,
+      "recall@10": 0.4307,
+      "precision@10": 0.0983,
+      "mrr@10": 0.4772,
+      "hit@10": 0.6233,
+      "ndcg@10": 0.3886,
+      "p50_ms": 459.22,
+      "p95_ms": 606.23,
+      "mean_ms": 466.35,
+      "stage_ms": {
+        "bm25": 0.87,
+        "rerank": 465.39,
+        "total": 466.26
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 57246
+    },
+    {
+      "dataset": "fiqa",
+      "chunker": "fixed-256",
+      "mode": "hybrid",
+      "rerank": false,
+      "recall@5": 0.428,
+      "precision@5": 0.1873,
+      "mrr@5": 0.4839,
+      "hit@5": 0.6333,
+      "recall@10": 0.5159,
+      "precision@10": 0.1203,
+      "mrr@10": 0.4945,
+      "hit@10": 0.7133,
+      "ndcg@10": 0.4266,
+      "p50_ms": 16.29,
+      "p95_ms": 18.94,
+      "mean_ms": 16.37,
+      "stage_ms": {
+        "embed": 10.62,
+        "dense": 4.72,
+        "bm25": 0.75,
+        "fuse": 0.19,
+        "total": 16.28
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 57246
+    },
+    {
+      "dataset": "fiqa",
+      "chunker": "fixed-256",
+      "mode": "hybrid",
+      "rerank": true,
+      "recall@5": 0.458,
+      "precision@5": 0.198,
+      "mrr@5": 0.5296,
+      "hit@5": 0.6633,
+      "recall@10": 0.5297,
+      "precision@10": 0.125,
+      "mrr@10": 0.5368,
+      "hit@10": 0.7167,
+      "ndcg@10": 0.4617,
+      "p50_ms": 482.78,
+      "p95_ms": 597.74,
+      "mean_ms": 482.19,
+      "stage_ms": {
+        "embed": 11.05,
+        "dense": 4.79,
+        "bm25": 0.76,
+        "fuse": 0.19,
+        "rerank": 465.24,
+        "total": 482.04
+      },
+      "usd_per_query": 0.0,
+      "n_queries": 300,
+      "relevance": "doc",
+      "n_chunks": 57246
+    }
+  ],
+  "answers": [
+    {
+      "dataset": "scifact",
+      "chunker": "recursive-512",
+      "mode": "hybrid",
+      "rerank": true,
+      "why": "best nDCG@10",
+      "judge": "claude-code:claude-opus-5-6",
+      "llm": "claude-code:claude-sonnet-5-6",
+      "faithfulness": 0.9303,
+      "citation_accuracy": 0.9583,
+      "correctness": null,
+      "abstain_rate": 0.0,
+      "citation_coverage": 1.0,
+      "n": 4,
+      "parse_failures": 0,
+      "p50_ms": 8678.8,
+      "p95_ms": 8823.6,
+      "mean_ms": 8648.2,
+      "usd_per_query": 0.0,
+      "judge_usd_per_query": 0.0,
+      "n_answered": 4,
+      "budget_exhausted": false,
+      "items": [
+        {
+          "qid": "1232",
+          "question": "The minor G allele of FOXO3 is related to more severe symptoms of Crohn's Disease.",
+          "answer": "**No, this claim is false according to the sources.** The minor (G) allele of the FOXO3A polymorphism rs12212067 is associated with a **milder** course of Crohn's disease, not more severe symptoms [1].\n\n- **Severity versus susceptibility:** The G allele is not associated with the risk of developing Crohn's disease. It is associated with how the disease progresses [1]. It is also linked to a milder course of rheumatoid arthritis, but to an increased risk of severe malaria [1].\n- **Mechanism:** Carrying the minor allele limits inflammatory responses in monocytes through a FOXO3-driven pathway. Acting through TGF\u03b21, this pathway reduces proinflammatory cytokines such as TNF\u03b1 and increases anti-inflammatory cytokines such as IL-10 [2].",
+          "abstained": false,
+          "reference": null,
+          "citations": [
+            {
+              "marker": 1,
+              "doc_id": "13905670",
+              "chunk_id": "13905670#2"
+            },
+            {
+              "marker": 2,
+              "doc_id": "13905670",
+              "chunk_id": "13905670#3"
+            }
+          ],
+          "scores": {
+            "faithfulness": 1.0,
+            "citation_accuracy": 1.0,
+            "correctness": null
+          },
+          "latency_ms": 8735.5,
+          "usd": 0.0
+        },
+        {
+          "qid": "1316",
+          "question": "Transferred UCB T cells acquire a memory-like phenotype in recipients.",
+          "answer": "**The provided sources don't show whether transferred umbilical cord blood (UCB) T cells acquire a memory-like phenotype in recipients.** None of them mentions UCB or cord blood-derived T cells, so they neither support nor refute the statement.\n\nThe closest material is on related topics:\n\n- **Adoptive transfer of memory T cells:** [1] transferred antigen-specific *memory* CD4+ T cell subsets in a viral infection model and found distinct populations committed to Tfh or Th1 lineages. These cells were already memory cells, so this says nothing about whether UCB T cells become memory-like after transfer.\n- **Memory T cell subsets:** [4] is a review describing central memory and effector memory T cells in humans and mice, including models of how they are generated and maintained.\n- **CD8+ T cell differentiation:** [3] reports that immunization leads CD8+ T cells to acquire effector abilities and enter a memory pool, and that this differentiation requires interactions between primed T cells.\n\nTo evaluate the claim, you would need a study that transfers UCB T cells into recipients and then measures memory markers or memory-associated function in the recovered cells.",
+          "abstained": false,
+          "reference": null,
+          "citations": [
+            {
+              "marker": 1,
+              "doc_id": "24879055",
+              "chunk_id": "24879055#2"
+            },
+            {
+              "marker": 4,
+              "doc_id": "37311371",
+              "chunk_id": "37311371#1"
+            },
+            {
+              "marker": 3,
+              "doc_id": "18834078",
+              "chunk_id": "18834078#1"
+            }
+          ],
+          "scores": {
+            "faithfulness": 1.0,
+            "citation_accuracy": 1.0,
+            "correctness": null
+          },
+          "latency_ms": 8622.0,
+          "usd": 0.0
+        },
+        {
+          "qid": "279",
+          "question": "Commelina yellow mottle virus' (ComYMV) genome consists of 7489 baise pairs.",
+          "answer": "**The sources can't confirm or refute that the CoYMV genome is 7489 base pairs.** None of the excerpts gives its length.\n\nThey do say the following about the genome:\n\n- It is circular, double-stranded DNA, and its complete sequence was determined [1].\n- The virus produces a terminally redundant transcript of genome length plus 120 nucleotides [1]. No absolute length is given.\n- A construct containing 1.3 CoYMV genomes was infective in *Commelina diffusa* when introduced by *Agrobacterium*-mediated infection [4].\n\nThe only genome length in the sources is 7424 nucleotides, which belongs to a different badnavirus, pagoda yellow mosaic associated virus [5].\n\nTo check the 7489 bp figure, look at the full text of the CoYMV sequencing paper cited in [1], [2] and [4], or at the virus's sequence record in a database such as GenBank.",
+          "abstained": false,
+          "reference": null,
+          "citations": [
+            {
+              "marker": 1,
+              "doc_id": "14376683",
+              "chunk_id": "14376683#1"
+            },
+            {
+              "marker": 4,
+              "doc_id": "14376683",
+              "chunk_id": "14376683#4"
+            },
+            {
+              "marker": 5,
+              "doc_id": "37677954",
+              "chunk_id": "37677954#1"
+            },
+            {
+              "marker": 2,
+              "doc_id": "14376683",
+              "chunk_id": "14376683#0"
+            }
+          ],
+          "scores": {
+            "faithfulness": 0.875,
+            "citation_accuracy": 1.0,
+            "correctness": null
+          },
+          "latency_ms": 8839.2,
+          "usd": 0.0
+        },
+        {
+          "qid": "452",
+          "question": "Gene expression does not vary appreciably across genetically identical cells.",
+          "answer": "**The sources contradict this claim.** Gene expression can vary considerably among genetically identical cells, although how much depends on the gene and context.\n\n- **Direct evidence:** Gene expression is fundamentally stochastic. Randomness in transcription and translation leads to cell-to-cell differences in mRNA and protein levels, in organisms from microbes to metazoans [3]. The extent and character of this variation depend on biophysical parameters and gene network structure [3].\n- **Related phenotypic evidence:** Genetically identical cells sharing an environment can display markedly different phenotypes [2]. In *Bacillus subtilis*, cells stochastically switch between a solitary, motile state and a chained, sessile state [2]. Phenotypic differences alone don't show how much gene expression varies.\n\n**An important nuance:** In yeast, expression levels for particular genes can vary substantially among cells, but variability for *most constitutively expressed genes* is unexpectedly small [1]. This low variation is attributed to transcription initiation events that are clearly separated in time, rather than transcriptional bursts [1]. So the claim may roughly hold for many constitutive genes in yeast, but not as a general statement about gene expression.",
+          "abstained": false,
+          "reference": null,
+          "citations": [
+            {
+              "marker": 3,
+              "doc_id": "12804937",
+              "chunk_id": "12804937#1"
+            },
+            {
+              "marker": 2,
+              "doc_id": "464511",
+              "chunk_id": "464511#1"
+            },
+            {
+              "marker": 1,
+              "doc_id": "16237005",
+              "chunk_id": "16237005#2"
+            }
+          ],
+          "scores": {
+            "faithfulness": 0.8461538461538461,
+            "citation_accuracy": 0.8333333333333334,
+            "correctness": null
+          },
+          "latency_ms": 8396.2,
+          "usd": 0.0
+        }
+      ]
+    },
+    {
+      "dataset": "scifact",
+      "chunker": "recursive-512",
+      "mode": "dense",
+      "rerank": false,
+      "why": "dense baseline",
+      "judge": "claude-code:claude-opus-5-6",
+      "llm": "claude-code:claude-sonnet-5-6",
+      "faithfulness": 0.8286,
+      "citation_accuracy": 0.8304,
+      "correctness": null,
+      "abstain_rate": 0.0,
+      "citation_coverage": 1.0,
+      "n": 4,
+      "parse_failures": 0,
+      "p50_ms": 7384.5,
+      "p95_ms": 8615.6,
+      "mean_ms": 7674.3,
+      "usd_per_query": 0.0,
+      "judge_usd_per_query": 0.0,
+      "n_answered": 4,
+      "budget_exhausted": false,
+      "items": [
+        {
+          "qid": "1232",
+          "question": "The minor G allele of FOXO3 is related to more severe symptoms of Crohn's Disease.",
+          "answer": "**The claim is false: the sources report the opposite.** The minor G allele of FOXO3A (rs12212067: T > G) is associated with a **milder** course of Crohn's disease, not more severe symptoms [1]. It is not associated with susceptibility to the disease [1].\n\nThe proposed mechanism fits this finding. In monocytes, carrying the minor allele limits inflammatory responses through a FOXO3-driven pathway. Acting through TGF\u03b21, this pathway reduces proinflammatory cytokines such as TNF\u03b1 and increases anti-inflammatory cytokines such as IL-10 [3].\n\nThe same allele is also linked to a milder course of rheumatoid arthritis, but to an increased risk of severe malaria [1].",
+          "abstained": false,
+          "reference": null,
+          "citations": [
+            {
+              "marker": 1,
+              "doc_id": "13905670",
+              "chunk_id": "13905670#2"
+            },
+            {
+              "marker": 3,
+              "doc_id": "13905670",
+              "chunk_id": "13905670#3"
+            }
+          ],
+          "scores": {
+            "faithfulness": 1.0,
+            "citation_accuracy": 1.0,
+            "correctness": null
+          },
+          "latency_ms": 7100.3,
+          "usd": 0.0
+        },
+        {
+          "qid": "1316",
+          "question": "Transferred UCB T cells acquire a memory-like phenotype in recipients.",
+          "answer": "**The provided sources don't establish whether transferred umbilical cord blood (UCB) T cells acquire a memory-like phenotype in recipients.** None of them mentions UCB, adoptive transfer or transplant recipients.\n\nThey touch only on memory T cells in general:\n\n- **Antigen experience:** One study proposes that an \"avidity maturation\" mechanism underlies T cell antigenic memory, linked in its title to enrichment of oligomeric T cell receptor complexes [1].\n- **Tissue residency:** Some memory T cells specialize into tissue-resident subsets that enhance regional immunity [3].\n- **Subsets and regulation:** The titles of other sources point to central and effector memory subsets [5] and cytokine control of memory T cell development and survival [6]. No findings from these are provided.\n\nTo assess the claim, you would need a study that follows UCB-derived T cells after transfer and measures their phenotype in recipients, for example with memory markers such as CD45RO, CD45RA, CCR7 and CD62L. These markers are my suggestion from general background, not from the sources.",
+          "abstained": false,
+          "reference": null,
+          "citations": [
+            {
+              "marker": 1,
+              "doc_id": "6961811",
+              "chunk_id": "6961811#3"
+            },
+            {
+              "marker": 3,
+              "doc_id": "3155731",
+              "chunk_id": "3155731#1"
+            },
+            {
+              "marker": 5,
+              "doc_id": "37311371",
+              "chunk_id": "37311371#0"
+            },
+            {
+              "marker": 6,
+              "doc_id": "13636631",
+              "chunk_id": "13636631#0"
+            }
+          ],
+          "scores": {
+            "faithfulness": 0.7142857142857143,
+            "citation_accuracy": 0.75,
+            "correctness": null
+          },
+          "latency_ms": 7357.5,
+          "usd": 0.0
+        },
+        {
+          "qid": "279",
+          "question": "Commelina yellow mottle virus' (ComYMV) genome consists of 7489 baise pairs.",
+          "answer": "**The provided sources neither confirm nor refute that the Commelina yellow mottle virus (CoYMV, your ComYMV) genome is 7489 base pairs.** None of them states the genome's length.\n\nThey do say the following:\n\n- **Genome type:** CoYMV belongs to the non-enveloped bacilliform viruses, a group of plant viruses whose genome is circular double-stranded DNA [2].\n- **Sequencing:** The complete genome sequence was determined [2], but the excerpt doesn't give its size.\n- **Transcript:** The virus encodes a single transcript that is genome-length plus a 120-nucleotide terminal redundancy [2]. If you knew the transcript's length, you could subtract 120 to get the genome size, but the sources don't give that either.\n- **Replication:** Features of the genome and transcript are consistent with replication by reverse transcription [5].\n\nSource [2] also calls the virus \"Commelina **mellow** mottle virus\", while the title says \"**yellow** mottle\". This is probably a typographical error.\n\nTo check the 7489 bp figure, look at the full text of the paper cited in [1], [2] and [5], or at the CoYMV genome record in a sequence database such as GenBank.",
+          "abstained": false,
+          "reference": null,
+          "citations": [
+            {
+              "marker": 2,
+              "doc_id": "14376683",
+              "chunk_id": "14376683#1"
+            },
+            {
+              "marker": 5,
+              "doc_id": "14376683",
+              "chunk_id": "14376683#4"
+            },
+            {
+              "marker": 1,
+              "doc_id": "14376683",
+              "chunk_id": "14376683#0"
+            }
+          ],
+          "scores": {
+            "faithfulness": 0.9,
+            "citation_accuracy": 1.0,
+            "correctness": null
+          },
+          "latency_ms": 7411.4,
+          "usd": 0.0
+        },
+        {
+          "qid": "452",
+          "question": "Gene expression does not vary appreciably across genetically identical cells.",
+          "answer": "**The claim is mostly refuted by these sources, though it holds in part for some genes.**\n\n- **Variation can be substantial:** In yeast, expression levels for particular genes \"can vary substantially among cells\" [2].\n- **The exception:** The same study found that variability for most constitutively expressed genes is \"unexpectedly small\" [2]. It attributes this to transcription initiation events that are clearly separated in time, rather than occurring in bursts.\n- **Noise matters functionally:** Gene expression noise limits how much information promoters can reliably decode from transcription factor dynamics [6].\n\nOther sources point the same way, but offer less direct evidence. A title reports dynamic, random monoallelic gene expression in mammalian cells [4], and another refers to an early stochastic phase during cellular reprogramming [5]. The excerpts don't show how large that variation is. Source [3] mentions non-genetic influences on expression in humans, but not specifically differences between genetically identical cells.\n\nSo a blanket statement that expression doesn't vary appreciably is not supported. A narrower one, that **many constitutive genes in yeast show low cell-to-cell variability**, is supported [2].",
+          "abstained": false,
+          "reference": null,
+          "citations": [
+            {
+              "marker": 2,
+              "doc_id": "16237005",
+              "chunk_id": "16237005#2"
+            },
+            {
+              "marker": 6,
+              "doc_id": "9724974",
+              "chunk_id": "9724974#3"
+            },
+            {
+              "marker": 4,
+              "doc_id": "9154703",
+              "chunk_id": "9154703#0"
+            },
+            {
+              "marker": 5,
+              "doc_id": "8290760",
+              "chunk_id": "8290760#1"
+            },
+            {
+              "marker": 3,
+              "doc_id": "9196472",
+              "chunk_id": "9196472#1"
+            }
+          ],
+          "scores": {
+            "faithfulness": 0.7,
+            "citation_accuracy": 0.5714285714285714,
+            "correctness": null
+          },
+          "latency_ms": 8828.1,
+          "usd": 0.0
+        }
+      ]
+    },
+    {
+      "dataset": "fiqa",
+      "chunker": "recursive-512",
+      "mode": "dense",
+      "rerank": true,
+      "why": "best nDCG@10",
+      "judge": "claude-code:claude-opus-5-6",
+      "llm": "claude-code:claude-sonnet-5-6",
+      "faithfulness": 0.9773,
+      "citation_accuracy": 1.0,
+      "correctness": null,
+      "abstain_rate": 0.0,
+      "citation_coverage": 1.0,
+      "n": 4,
+      "parse_failures": 0,
+      "p50_ms": 7998.6,
+      "p95_ms": 10154.3,
+      "mean_ms": 8501.5,
+      "usd_per_query": 0.0,
+      "judge_usd_per_query": 0.0,
+      "n_answered": 4,
+      "budget_exhausted": false,
+      "items": [
+        {
+          "qid": "2395",
+          "question": "Freelance site with lowest commission fees?",
+          "answer": "The sources don't compare freelance websites' commission fees, so I can't tell you which site has the lowest.\n\n- [4] and [2] mention freelance sites generally, but name none and give no fees. [4] suggests finding work through developer sites or building your own commercial website, and [2] describes using freelance sites to hire and notes strong price competition from Asian workers.\n- The only specific low fee is in [3]: OptionsHouse at $2.95 per trade. That is a trading broker, not a freelance site. The commission mentions in [1] and [5] also concern trading.\n\nTo compare freelance sites, check each one's current fee page, including what the freelancer pays, what the client pays, and any withdrawal or membership charges.",
+          "abstained": false,
+          "reference": null,
+          "citations": [
+            {
+              "marker": 4,
+              "doc_id": "237282",
+              "chunk_id": "237282#0"
+            },
+            {
+              "marker": 2,
+              "doc_id": "179066",
+              "chunk_id": "179066#0"
+            },
+            {
+              "marker": 3,
+              "doc_id": "294517",
+              "chunk_id": "294517#0"
+            },
+            {
+              "marker": 1,
+              "doc_id": "108671",
+              "chunk_id": "108671#1"
+            },
+            {
+              "marker": 5,
+              "doc_id": "232012",
+              "chunk_id": "232012#2"
+            }
+          ],
+          "scores": {
+            "faithfulness": 0.9090909090909091,
+            "citation_accuracy": 1.0,
+            "correctness": null
+          },
+          "latency_ms": 7533.4,
+          "usd": 0.0
+        },
+        {
+          "qid": "2857",
+          "question": "I have around 60K $. Thinking about investing in Oil, how to proceed?",
+          "answer": "**Don't put the whole $60K into oil.** If you invest in oil, make it one limited slice of your money.\n\n**How to proceed**\n\n1. **Decide what the money is for.** If you want something less risky than oil but more lucrative than a savings account, read up on personal finance and the options available [5]. Even if you're conservative, or not, don't put all your money into any single industry or product [5].\n\n2. **Judge your risk capacity.** One contributor argues that someone relatively young, with plenty of excess income and decades to recover, can take a riskier approach, including putting a slice of that *excess income* into commodities [4]. That reasoning accepts that you could lose the entire investment [4], and it may not apply if the $60K is most of your savings.\n\n3. **Choose how direct your exposure will be.** You can invest in oil directly or indirectly, with different risk profiles [1]. Either way, you are betting on an expected change in the oil price [1]. Futures, CFDs and similar derivatives are very risky and require sophisticated knowledge [1], so avoid them unless you really understand them.\n\n4. **Clarify your motive.** If you're actually worried about high oil prices (for example, peak oil), you can hedge without buying an oil investment, such as by living closer to where you usually drive or otherwise needing less fuel [6].\n\n5. **Watch advice costs.** One contributor warns against hiring an overly expensive financial consultant [2].\n\n**What these sources don't cover:** They don't name specific funds, stocks or brokers, say how much of your $60K should go into oil, or give current oil prices or a reliable forecast. The prediction that oil will reach $150\u2013200 again is one person's bet with no clear timeframe [4].\n\n**To narrow it down:** How old are you, when might you need this money, is it most of your savings, and why oil in particular?",
+          "abstained": false,
+          "reference": null,
+          "citations": [
+            {
+              "marker": 5,
+              "doc_id": "501384",
+              "chunk_id": "501384#0"
+            },
+            {
+              "marker": 4,
+              "doc_id": "76996",
+              "chunk_id": "76996#4"
+            },
+            {
+              "marker": 1,
+              "doc_id": "542051",
+              "chunk_id": "542051#0"
+            },
+            {
+              "marker": 6,
+              "doc_id": "284935",
+              "chunk_id": "284935#0"
+            },
+            {
+              "marker": 2,
+              "doc_id": "231246",
+              "chunk_id": "231246#0"
+            }
+          ],
+          "scores": {
+            "faithfulness": 1.0,
+            "citation_accuracy": 1.0,
+            "correctness": null
+          },
+          "latency_ms": 8334.0,
+          "usd": 0.0
+        },
+        {
+          "qid": "4464",
+          "question": "Are Australian mutual fund fees large compared to US?",
+          "answer": "**The sources don't say whether Australian mutual fund fees are large compared to US fees.** None of them mentions Australia or gives Australian fee figures.\n\nHere is what they do say that's relevant:\n\n- **US fees:** Vanguard is a leader in lowering management fees in the US, and several other US fund companies have also cut expense ratios in recent years as investors have paid more attention to them [2].\n- **Fees in general:** They vary from fund to fund, and even small differences can add up to large differences in returns over time [1]. Index funds generally have very low fees [5].\n- **An example figure:** One source uses a mutual fund with a 2.5% MER (Management Expense Ratio) and says ETF management fees are typically 0.10\u20130.95%, plus trading costs [3]. It doesn't say which country these figures apply to, so they shouldn't be read as Australian or US averages.\n\nTo make the comparison, you could check the expense ratios or MERs of similar types of funds in each country, for example an Australian share index fund against a US share index fund. Each fund's annual statement shows its expenses [1].",
+          "abstained": false,
+          "reference": null,
+          "citations": [
+            {
+              "marker": 2,
+              "doc_id": "102904",
+              "chunk_id": "102904#0"
+            },
+            {
+              "marker": 1,
+              "doc_id": "518402",
+              "chunk_id": "518402#0"
+            },
+            {
+              "marker": 5,
+              "doc_id": "466472",
+              "chunk_id": "466472#0"
+            },
+            {
+              "marker": 3,
+              "doc_id": "270992",
+              "chunk_id": "270992#3"
+            }
+          ],
+          "scores": {
+            "faithfulness": 1.0,
+            "citation_accuracy": 1.0,
+            "correctness": null
+          },
+          "latency_ms": 7663.2,
+          "usd": 0.0
+        },
+        {
+          "qid": "5422",
+          "question": "What are some good books for learning stocks, bonds, derivatives e.t.c for beginner with a math background?",
+          "answer": "Given your math background, I'd start with a general investment text, then move to derivatives.\n\n**Core theory and derivatives**\n- ***Investments***: a great book to start with, though not sophisticated enough to be a true graduate text in quantitative investment theory [1]. The source doesn't name the author.\n- ***Options, Futures, and Other Derivatives*** by John Hull: described as a seminal book on the subject [1].\n- **Paul Wilmott's books**: these, like Hull's, go into the math behind option pricing and the Greeks. One writer found both better as references than for structured learning [3].\n\nA math-oriented finance book in general should immerse you in many of these topics [2].\n\n**Stocks and investing basics** (not math-focused)\n- *Learn to Earn* by Peter Lynch, for the mechanics and terms of stock investing [5]\n- *The Little Book of Common Sense Investing* by John Bogle, on why indexing is the best choice for most people [5]\n- *The Little Book of Value Investing* (the source credits Chris Brown), an intro to stock picking [5]\n- *The Intelligent Investor* by Ben Graham, which one source considers \"the bible of investing\" [5]\n\n**Free online resources**\n- Investopedia's stock tutorials and simulator, which lets you practice without risking money [6]\n- Preston Pysh's webinar series on Warren Buffett's books, as an intro to stocks and bonds [4]\n\n**Suggested order** (my suggestion, based on the above): learn the terms with Lynch or Investopedia, then read *Investments*, then tackle Hull, using Wilmott as a further reference.\n\n**Gap:** the sources don't recommend a book dedicated to bonds or fixed income.",
+          "abstained": false,
+          "reference": null,
+          "citations": [
+            {
+              "marker": 1,
+              "doc_id": "338532",
+              "chunk_id": "338532#1"
+            },
+            {
+              "marker": 3,
+              "doc_id": "552371",
+              "chunk_id": "552371#0"
+            },
+            {
+              "marker": 2,
+              "doc_id": "191688",
+              "chunk_id": "191688#4"
+            },
+            {
+              "marker": 5,
+              "doc_id": "136825",
+              "chunk_id": "136825#0"
+            },
+            {
+              "marker": 6,
+              "doc_id": "263967",
+              "chunk_id": "263967#0"
+            },
+            {
+              "marker": 4,
+              "doc_id": "58390",
+              "chunk_id": "58390#0"
+            }
+          ],
+          "scores": {
+            "faithfulness": 1.0,
+            "citation_accuracy": 1.0,
+            "correctness": null
+          },
+          "latency_ms": 10475.6,
+          "usd": 0.0
+        }
+      ]
+    },
+    {
+      "dataset": "fiqa",
+      "chunker": "recursive-512",
+      "mode": "dense",
+      "rerank": false,
+      "why": "dense baseline",
+      "judge": "claude-code:claude-opus-5-6",
+      "llm": "claude-code:claude-sonnet-5-6",
+      "faithfulness": 1.0,
+      "citation_accuracy": 1.0,
+      "correctness": null,
+      "abstain_rate": 0.0,
+      "citation_coverage": 1.0,
+      "n": 4,
+      "parse_failures": 0,
+      "p50_ms": 8326.5,
+      "p95_ms": 10544.0,
+      "mean_ms": 8683.0,
+      "usd_per_query": 0.0,
+      "judge_usd_per_query": 0.0,
+      "n_answered": 4,
+      "budget_exhausted": false,
+      "items": [
+        {
+          "qid": "2395",
+          "question": "Freelance site with lowest commission fees?",
+          "answer": "**The sources don't say which freelance site has the lowest commission fees.** None of them names a freelance platform or gives its rates.\n\nThe closest is [4], where a freelancer mentions using freelance websites to hire workers, but names no sites or fees. That writer also describes limited success as a freelancer because of strong price competition from Asia, and suggests \"your own site/business.\"\n\nThe fee figures elsewhere are for other services: stock trading [1][5], financial advice [2][3] and merchant payment processing [6].\n\nTo answer this, you could compare the current fee pages of the freelance sites you're considering. Check both what the freelancer pays and what the client pays, plus any withdrawal or currency conversion charges.",
+          "abstained": false,
+          "reference": null,
+          "citations": [
+            {
+              "marker": 4,
+              "doc_id": "179066",
+              "chunk_id": "179066#0"
+            },
+            {
+              "marker": 1,
+              "doc_id": "294517",
+              "chunk_id": "294517#0"
+            },
+            {
+              "marker": 5,
+              "doc_id": "526235",
+              "chunk_id": "526235#1"
+            },
+            {
+              "marker": 2,
+              "doc_id": "90153",
+              "chunk_id": "90153#0"
+            },
+            {
+              "marker": 3,
+              "doc_id": "86510",
+              "chunk_id": "86510#1"
+            },
+            {
+              "marker": 6,
+              "doc_id": "262721",
+              "chunk_id": "262721#1"
+            }
+          ],
+          "scores": {
+            "faithfulness": 1.0,
+            "citation_accuracy": 1.0,
+            "correctness": null
+          },
+          "latency_ms": 7395.6,
+          "usd": 0.0
+        },
+        {
+          "qid": "2857",
+          "question": "I have around 60K $. Thinking about investing in Oil, how to proceed?",
+          "answer": "**Put only part of your $60K into oil, not all of it.** You shouldn't invest all your money in any single industry or product, whether or not you're a conservative saver [1].\n\n**How to proceed**\n\n1. **Work out your goal and risk tolerance.** If you want something less risky than oil but more lucrative than a savings account, read up on personal finance and investing to see your options [1].\n2. **Decide how much cash you need to keep accessible.** This affects what you can afford to invest [2].\n3. **Size the oil position as a slice.** One commenter suggested putting a portion of *excess* income into commodities. That advice was aimed at someone relatively young with plenty of income, who had about 20 years to recover even from a total loss [3]. If that isn't you, be more cautious.\n4. **Consider diversifying the rest.** One option is a very broad all-market ETF, bought through a reputable broker and held for the long term [4].\n5. **Research before acting.** Treat anyone's suggestions, including these, as starting points for your own research [2]. If you hire a financial consultant, avoid overly expensive ones [6].\n\n**About the oil outlook:** one commenter was willing to bet oil would return to $150 or $200 a barrel within the original poster's lifetime, but admitted not knowing when [3]. That is personal speculation, not a reliable forecast.\n\n**What the sources don't cover:** they don't explain *how* to buy oil exposure, such as through oil company shares, oil funds or futures, or what each costs and risks. Research that before putting money in. They are also informal, undated comments, so they may not reflect current market conditions.\n\nTo narrow this down, it would help to know your age, your time horizon, whether the $60K includes your emergency savings, and how much you could afford to lose.",
+          "abstained": false,
+          "reference": null,
+          "citations": [
+            {
+              "marker": 1,
+              "doc_id": "501384",
+              "chunk_id": "501384#0"
+            },
+            {
+              "marker": 2,
+              "doc_id": "269384",
+              "chunk_id": "269384#0"
+            },
+            {
+              "marker": 3,
+              "doc_id": "76996",
+              "chunk_id": "76996#4"
+            },
+            {
+              "marker": 4,
+              "doc_id": "339332",
+              "chunk_id": "339332#0"
+            },
+            {
+              "marker": 6,
+              "doc_id": "231246",
+              "chunk_id": "231246#0"
+            }
+          ],
+          "scores": {
+            "faithfulness": 1.0,
+            "citation_accuracy": 1.0,
+            "correctness": null
+          },
+          "latency_ms": 10771.1,
+          "usd": 0.0
+        },
+        {
+          "qid": "4464",
+          "question": "Are Australian mutual fund fees large compared to US?",
+          "answer": "**The sources don't say, because none of them gives any information about Australian mutual fund fees.** That means I can't compare them with US fees.\n\nOn the US side, the sources say:\n\n- **Higher-fee funds:** Many US funds still charge expense ratios of 1% or more [1]. Examples include 1.39% and 1.12% for two American Funds products (each also with a 5.75% sales charge), and 1.91% for Putnam Capital Opportunities Class C shares [1].\n- **Extra fees:** Some funds charge a 12b-1 fee, which one source describes as a kickback to financial advisors who steer clients into the fund [4].\n- **Lower-cost options:** Exchange-traded funds are noted as having much lower management fees than managed funds [2].\n\nSource [5] mentions a 2.5% Management Expense Ratio (MER) for a mutual fund and 0.10\u20130.95% for ETF management fees. It doesn't say which country these refer to, and the 2.5% appears in a worked example, so it shouldn't be read as an Australian average.\n\nTo answer your question, you'd need data on typical Australian fund fees, ideally asset-weighted averages for comparable fund types in both countries.",
+          "abstained": false,
+          "reference": null,
+          "citations": [
+            {
+              "marker": 1,
+              "doc_id": "102904",
+              "chunk_id": "102904#1"
+            },
+            {
+              "marker": 4,
+              "doc_id": "62853",
+              "chunk_id": "62853#3"
+            },
+            {
+              "marker": 2,
+              "doc_id": "14185",
+              "chunk_id": "14185#0"
+            },
+            {
+              "marker": 5,
+              "doc_id": "270992",
+              "chunk_id": "270992#3"
+            }
+          ],
+          "scores": {
+            "faithfulness": 1.0,
+            "citation_accuracy": 1.0,
+            "correctness": null
+          },
+          "latency_ms": 7308.0,
+          "usd": 0.0
+        },
+        {
+          "qid": "5422",
+          "question": "What are some good books for learning stocks, bonds, derivatives e.t.c for beginner with a math background?",
+          "answer": "**For a beginner with a math background, I'd start with *Investments* for breadth, then move to Hull for derivatives.**\n\n**General investing and markets**\n- ***Investments***: described as a great book to start with, though not sophisticated enough to be a true graduate text in quantitative investment theory [1].\n- ***The Intelligent Investor*** and ***Millionaire Teacher***: for the basics of long-term investing [2].\n- ***The Only Investment Book You'll Ever Need*** by Andrew Tobias: covers budgeting and getting your basic finances in order before going into the stock market [4].\n\n**Derivatives**\n- ***Options, Futures, and Other Derivatives*** by John Hull: described as a seminal book on the subject [1].\n- **Paul Wilmott's work**: mentioned alongside Hull as covering the math. One person found both better as references than as books to learn from in a structured way [3].\n\n**Portfolio theory**\n- Harry Markowitz's \"Portfolio Selection\" and William Sharpe's \"Capital Asset Prices\" are suggested as the foundations of Modern Portfolio Theory [6].\n\n**Gaps in the sources**\n- None of them recommends a book specifically on **bonds**.\n- None identifies a structured text that builds from probability up to advanced topics like stochastic volatility or barrier option pricing. Someone asks for exactly that [5], but the sources don't include an answer.",
+          "abstained": false,
+          "reference": null,
+          "citations": [
+            {
+              "marker": 1,
+              "doc_id": "338532",
+              "chunk_id": "338532#1"
+            },
+            {
+              "marker": 2,
+              "doc_id": "328086",
+              "chunk_id": "328086#3"
+            },
+            {
+              "marker": 4,
+              "doc_id": "436948",
+              "chunk_id": "436948#0"
+            },
+            {
+              "marker": 3,
+              "doc_id": "552371",
+              "chunk_id": "552371#0"
+            },
+            {
+              "marker": 6,
+              "doc_id": "471817",
+              "chunk_id": "471817#1"
+            },
+            {
+              "marker": 5,
+              "doc_id": "552371",
+              "chunk_id": "552371#1"
+            }
+          ],
+          "scores": {
+            "faithfulness": 1.0,
+            "citation_accuracy": 1.0,
+            "correctness": null
+          },
+          "latency_ms": 9257.4,
+          "usd": 0.0
+        }
+      ]
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200",
+      "mode": "hybrid",
+      "rerank": true,
+      "why": "best nDCG@10",
+      "judge": "claude-code:claude-opus-5-6",
+      "llm": "claude-code:claude-sonnet-5-6",
+      "faithfulness": 0.9583,
+      "citation_accuracy": 1.0,
+      "correctness": 0.375,
+      "abstain_rate": 0.0,
+      "citation_coverage": 1.0,
+      "n": 4,
+      "parse_failures": 0,
+      "p50_ms": 9317.6,
+      "p95_ms": 9844.0,
+      "mean_ms": 8841.8,
+      "usd_per_query": 0.0,
+      "judge_usd_per_query": 0.0,
+      "n_answered": 4,
+      "budget_exhausted": false,
+      "items": [
+        {
+          "qid": "financebench_id_01148",
+          "question": "What industry does AMCOR primarily operate in?",
+          "answer": "AMCOR operates primarily in the **packaging industry**. It describes itself as a global leader in developing and producing responsible packaging for food, beverage, pharmaceutical, medical, home and personal-care, and other consumer goods end markets [4][6].\n\nIts business is organized into two reportable segments, Flexibles and Rigid Packaging [2]. Its products include flexible packaging, rigid containers, specialty cartons and closures [2][3].",
+          "abstained": false,
+          "reference": "Amcor is a global leader in packaging production for various use cases.",
+          "citations": [
+            {
+              "marker": 4,
+              "doc_id": "AMCOR_2023_10K.pdf",
+              "chunk_id": "AMCOR_2023_10K.pdf#13"
+            },
+            {
+              "marker": 6,
+              "doc_id": "AMCOR_2023_10K.pdf",
+              "chunk_id": "AMCOR_2023_10K.pdf#224"
+            },
+            {
+              "marker": 2,
+              "doc_id": "AMCOR_2023_10K.pdf",
+              "chunk_id": "AMCOR_2023_10K.pdf#225"
+            },
+            {
+              "marker": 3,
+              "doc_id": "AMCOR_2023_10K.pdf",
+              "chunk_id": "AMCOR_2023_10K.pdf#17"
+            }
+          ],
+          "scores": {
+            "faithfulness": 1.0,
+            "citation_accuracy": 1.0,
+            "correctness": 1.0
+          },
+          "latency_ms": 6848.7,
+          "usd": 0.0
+        },
+        {
+          "qid": "financebench_id_01328",
+          "question": "What is the quantity of restructuring costs directly outlined in Pepsico's income statements for FY2022? If restructuring costs are not explicitly outlined then state 0.",
+          "answer": "**0.** None of the provided sources show a restructuring cost line in PepsiCo's FY2022 income statement.\n\nThe sources do mention restructuring, but only in non-GAAP disclosures:\n\n- PepsiCo adjusts certain measures to exclude \"restructuring and impairment charges\" related to its 2019 Multi-Year Productivity Plan [1].\n- The FY2022 reconciliation shows these charges as **$0.24 per diluted share**, compared with $0.15 in the prior year [4]. This is a per-share adjustment, not an income statement line or a total dollar amount.\n\nThe excerpts don't include PepsiCo's Consolidated Statement of Income itself (source [6] only refers to it in the audit opinion). The answer of 0 therefore rests on the absence of such a line in the material provided, and checking the full statement would confirm it.",
+          "abstained": false,
+          "reference": "Pepsico's restructuring costs in FY2022 amounted to $411 million .",
+          "citations": [
+            {
+              "marker": 1,
+              "doc_id": "PEPSICO_2022_10K.pdf",
+              "chunk_id": "PEPSICO_2022_10K.pdf#201"
+            },
+            {
+              "marker": 4,
+              "doc_id": "PEPSICO_2022_10K.pdf",
+              "chunk_id": "PEPSICO_2022_10K.pdf#212"
+            },
+            {
+              "marker": 6,
+              "doc_id": "PEPSICO_2022_10K.pdf",
+              "chunk_id": "PEPSICO_2022_10K.pdf#1935"
+            }
+          ],
+          "scores": {
+            "faithfulness": 0.8333333333333334,
+            "citation_accuracy": 1.0,
+            "correctness": 0.0
+          },
+          "latency_ms": 9621.0,
+          "usd": 0.0
+        },
+        {
+          "qid": "financebench_id_01902",
+          "question": "Which Best Buy product category performed the best (by top line) in the domestic (USA) Market during Q2 of FY2024?",
+          "answer": "**Computing and Mobile Phones** had the highest domestic revenue in Q2 FY2024 (three months ended July 29, 2023), at **$3,674 million** [6]. That is about 41% of the Domestic segment's $8,890 million, although it was down about 7% from $3,964 million a year earlier [6].\n\nIf by \"performed best\" you mean year-over-year revenue growth, the leader was **Entertainment**, up about 7% from $508 million to $544 million. Services followed closely, up about 7% (6.6%) from $516 million to $550 million [6]. These figures are changes in reported revenue, not comparable sales.",
+          "abstained": false,
+          "reference": "The entertainment segment experienced the highest growth of 9% during Q2 FY2024, primarily from gaming division.",
+          "citations": [
+            {
+              "marker": 6,
+              "doc_id": "BESTBUY_2024Q2_10Q.pdf",
+              "chunk_id": "BESTBUY_2024Q2_10Q.pdf#45"
+            }
+          ],
+          "scores": {
+            "faithfulness": 1.0,
+            "citation_accuracy": 1.0,
+            "correctness": 0.5
+          },
+          "latency_ms": 9014.3,
+          "usd": 0.0
+        },
+        {
+          "qid": "financebench_id_03620",
+          "question": "What is the FY2022 unadjusted EBITDA less capex for PepsiCo? Define unadjusted EBITDA as unadjusted operating income + depreciation and amortization [from cash flow statement]. Answer in USD millions. Respond to the question by assuming the perspective of an investment analyst who can only use the details shown within the statement of cash flows and the income statement.",
+          "answer": "**I can't calculate FY2022 EBITDA less capex from the sources provided, because they don't contain the required figures.**\n\n| Input needed | Where it would be found | In the sources? |\n| --- | --- | --- |\n| Operating profit (FY2022) | Income statement | No |\n| Depreciation and amortization | Cash flow statement | No |\n| Capital spending | Cash flow statement | No |\n\n- **Cash flow statement:** Source [1] shows only its title and column headings (fiscal 2022, 2021 and 2020, in millions), with no line items.\n- **Income statement:** It isn't included. Source [4] is the Statement of *Comprehensive* Income, which starts at net income of $8,978 million [4] and doesn't show operating profit.\n- **Capital spending:** Source [6] mentions it in the definition of free cash flow but gives no amount.\n\nNet income alone isn't enough to work back to operating profit, since the sources don't give the interest, tax or other items in between.\n\n**Once you share those pages, the calculation is:**\n\nEBITDA less capex = Operating profit + Depreciation and amortization \u2212 Capital spending\n\nHere, \"capital spending\" means the gross cash flow statement line. I would not net it against sales of property, plant and equipment, which the company's free cash flow measure does [6].",
+          "abstained": false,
+          "reference": "$9068.00",
+          "citations": [
+            {
+              "marker": 1,
+              "doc_id": "PEPSICO_2022_10K.pdf",
+              "chunk_id": "PEPSICO_2022_10K.pdf#265"
+            },
+            {
+              "marker": 4,
+              "doc_id": "PEPSICO_2022_10K.pdf",
+              "chunk_id": "PEPSICO_2022_10K.pdf#264"
+            },
+            {
+              "marker": 6,
+              "doc_id": "PEPSICO_2022_10K.pdf",
+              "chunk_id": "PEPSICO_2022_10K.pdf#205"
+            }
+          ],
+          "scores": {
+            "faithfulness": 1.0,
+            "citation_accuracy": 1.0,
+            "correctness": 0.0
+          },
+          "latency_ms": 9883.3,
+          "usd": 0.0
+        }
+      ]
+    },
+    {
+      "dataset": "financebench",
+      "chunker": "structure-1200",
+      "mode": "dense",
+      "rerank": false,
+      "why": "dense baseline",
+      "judge": "claude-code:claude-opus-5-6",
+      "llm": "claude-code:claude-sonnet-5-6",
+      "faithfulness": 0.9583,
+      "citation_accuracy": 1.0,
+      "correctness": 0.375,
+      "abstain_rate": 0.0,
+      "citation_coverage": 1.0,
+      "n": 4,
+      "parse_failures": 0,
+      "p50_ms": 7406.4,
+      "p95_ms": 8227.9,
+      "mean_ms": 7101.5,
+      "usd_per_query": 0.0,
+      "judge_usd_per_query": 0.0,
+      "n_answered": 4,
+      "budget_exhausted": false,
+      "items": [
+        {
+          "qid": "financebench_id_01148",
+          "question": "What industry does AMCOR primarily operate in?",
+          "answer": "AMCOR primarily operates in the **packaging industry**. It describes itself as \"a global leader in developing and producing responsible packaging for food, beverage, pharmaceutical, medical, home and personal-care, and other consumer goods end markets\" [3].\n\nIts business is organized into two reportable segments, **Flexibles and Rigid Packaging**. Its products include flexible packaging, rigid packaging containers, specialty cartons and closures [5].",
+          "abstained": false,
+          "reference": "Amcor is a global leader in packaging production for various use cases.",
+          "citations": [
+            {
+              "marker": 3,
+              "doc_id": "AMCOR_2023_10K.pdf",
+              "chunk_id": "AMCOR_2023_10K.pdf#224"
+            },
+            {
+              "marker": 5,
+              "doc_id": "AMCOR_2023_10K.pdf",
+              "chunk_id": "AMCOR_2023_10K.pdf#225"
+            }
+          ],
+          "scores": {
+            "faithfulness": 1.0,
+            "citation_accuracy": 1.0,
+            "correctness": 1.0
+          },
+          "latency_ms": 5235.8,
+          "usd": 0.0
+        },
+        {
+          "qid": "financebench_id_01328",
+          "question": "What is the quantity of restructuring costs directly outlined in Pepsico's income statements for FY2022? If restructuring costs are not explicitly outlined then state 0.",
+          "answer": "**0.** The provided sources show no restructuring cost line in PepsiCo's FY2022 income statement.\n\nThe income statement itself isn't among the sources, so this 0 follows your fallback rule and doesn't confirm what the full filing shows. The PepsiCo excerpts contain only officer certifications [4] and the headings for the statement of equity [5] and balance sheet [6]. They also don't show whether PepsiCo had restructuring costs in FY2022. The restructuring figures in the other sources belong to Amcor [1][3] and American Express [2].\n\nTo confirm the answer, check the Consolidated Statement of Income in PepsiCo's FY2022 10-K.",
+          "abstained": false,
+          "reference": "Pepsico's restructuring costs in FY2022 amounted to $411 million .",
+          "citations": [
+            {
+              "marker": 4,
+              "doc_id": "PEPSICO_2022_10K.pdf",
+              "chunk_id": "PEPSICO_2022_10K.pdf#2768"
+            },
+            {
+              "marker": 5,
+              "doc_id": "PEPSICO_2022_10K.pdf",
+              "chunk_id": "PEPSICO_2022_10K.pdf#275"
+            },
+            {
+              "marker": 6,
+              "doc_id": "PEPSICO_2022_10K.pdf",
+              "chunk_id": "PEPSICO_2022_10K.pdf#272"
+            },
+            {
+              "marker": 1,
+              "doc_id": "AMCOR_2023_10K.pdf",
+              "chunk_id": "AMCOR_2023_10K.pdf#283"
+            },
+            {
+              "marker": 3,
+              "doc_id": "AMCOR_2023_10K.pdf",
+              "chunk_id": "AMCOR_2023_10K.pdf#281"
+            },
+            {
+              "marker": 2,
+              "doc_id": "AMERICANEXPRESS_2022_10K.pdf",
+              "chunk_id": "AMERICANEXPRESS_2022_10K.pdf#615"
+            }
+          ],
+          "scores": {
+            "faithfulness": 0.8333333333333334,
+            "citation_accuracy": 1.0,
+            "correctness": 0.0
+          },
+          "latency_ms": 7494.2,
+          "usd": 0.0
+        },
+        {
+          "qid": "financebench_id_01902",
+          "question": "Which Best Buy product category performed the best (by top line) in the domestic (USA) Market during Q2 of FY2024?",
+          "answer": "**Gaming performed best in terms of sales growth.** It's the only category the sources identify as growing. Best Buy says the revenue decline in Q2 FY2024 was driven mainly by comparable sales declines in appliances, home theater, computing and mobile phones, \"partially offset by comparable sales growth in gaming\" [4]. This passage appears to refer to the Domestic segment, given the surrounding discussion of Domestic online revenue and stores [4].\n\nIf by \"top line\" you mean the **largest category by revenue dollars**, the sources don't say. They mention Domestic revenue mix percentages and comparable sales changes by category [3], but the table itself isn't included. That also means I can't tell you how much gaming grew.",
+          "abstained": false,
+          "reference": "The entertainment segment experienced the highest growth of 9% during Q2 FY2024, primarily from gaming division.",
+          "citations": [
+            {
+              "marker": 4,
+              "doc_id": "BESTBUY_2024Q2_10Q.pdf",
+              "chunk_id": "BESTBUY_2024Q2_10Q.pdf#73"
+            },
+            {
+              "marker": 3,
+              "doc_id": "BESTBUY_2024Q2_10Q.pdf",
+              "chunk_id": "BESTBUY_2024Q2_10Q.pdf#75"
+            }
+          ],
+          "scores": {
+            "faithfulness": 1.0,
+            "citation_accuracy": 1.0,
+            "correctness": 0.5
+          },
+          "latency_ms": 8357.4,
+          "usd": 0.0
+        },
+        {
+          "qid": "financebench_id_03620",
+          "question": "What is the FY2022 unadjusted EBITDA less capex for PepsiCo? Define unadjusted EBITDA as unadjusted operating income + depreciation and amortization [from cash flow statement]. Answer in USD millions. Respond to the question by assuming the perspective of an investment analyst who can only use the details shown within the statement of cash flows and the income statement.",
+          "answer": "**I can't calculate PepsiCo's FY2022 unadjusted EBITDA less capex from these sources.** None of them include PepsiCo's income statement or statement of cash flows.\n\n| Required input | Where it would come from | In the sources? |\n|---|---|---|\n| FY2022 operating profit (unadjusted) | Income statement | No |\n| FY2022 depreciation and amortization | Statement of cash flows | No |\n| FY2022 capital spending | Statement of cash flows | No |\n\nThe PepsiCo excerpts cover other topics:\n- Impairment sensitivity for the SodaStream brand [2]\n- Acquisition and divestiture-related charges and income [3]\n- The heading of the accumulated other comprehensive loss note, with no figures [4]\n\nThe other excerpts relate to Amcor [1][5][6], so they can't be used for PepsiCo.\n\nWith the two statements from PepsiCo's FY2022 10-K, the calculation would be:\n\n**Unadjusted EBITDA less capex = Operating profit + Depreciation and amortization \u2212 Capital spending**\n\nPlease share those pages, and I can calculate the result in USD millions.",
+          "abstained": false,
+          "reference": "$9068.00",
+          "citations": [
+            {
+              "marker": 2,
+              "doc_id": "PEPSICO_2022_10K.pdf",
+              "chunk_id": "PEPSICO_2022_10K.pdf#249"
+            },
+            {
+              "marker": 3,
+              "doc_id": "PEPSICO_2022_10K.pdf",
+              "chunk_id": "PEPSICO_2022_10K.pdf#1928"
+            },
+            {
+              "marker": 4,
+              "doc_id": "PEPSICO_2022_10K.pdf",
+              "chunk_id": "PEPSICO_2022_10K.pdf#1908"
+            },
+            {
+              "marker": 1,
+              "doc_id": "AMCOR_2023_10K.pdf",
+              "chunk_id": "AMCOR_2023_10K.pdf#137"
+            },
+            {
+              "marker": 5,
+              "doc_id": "AMCOR_2023_10K.pdf",
+              "chunk_id": "AMCOR_2023_10K.pdf#374"
+            },
+            {
+              "marker": 6,
+              "doc_id": "AMCOR_2023_10K.pdf",
+              "chunk_id": "AMCOR_2023_10K.pdf#136"
+            }
+          ],
+          "scores": {
+            "faithfulness": 1.0,
+            "citation_accuracy": 1.0,
+            "correctness": 0.0
+          },
+          "latency_ms": 7318.6,
+          "usd": 0.0
+        }
+      ]
+    }
+  ],
+  "judge": "claude-code:claude-opus-5-6",
+  "elapsed_s": 8202.5,
+  "judge_usage": {
+    "input_tokens": 94163,
+    "output_tokens": 13198,
+    "calls": 24,
+    "parse_failures": 0
+  },
+  "answers_run": {
+    "created_at": "2026-12-25T03:54:57+00:00",
+    "elapsed_s": 440.4,
+    "datasets": [
+      "financebench",
+      "fiqa",
+      "scifact"
+    ],
+    "llm_calls": 49
+  }
+}

@@ -1,0 +1,40 @@
+# CI benchmark: must finish in < 5 min on a GitHub Actions CPU runner.
+#
+# Decision: use the *real* MiniLM embedder and cross-encoder (two ~90 MB downloads,
+# cached by the workflow) on a small SciFact slice - 30 queries, corpus = their
+# relevant abstracts + 300 seeded distractors. Real models make the gate catch real
+# retrieval regressions (a fake hashing embedder would only test plumbing); the
+# tiny corpus keeps embedding to a few seconds. LLM and judge are the offline fake,
+# so CI needs no API key and the answer scores are labelled as heuristic.
+name: ci
+seed: 13
+data_dir: ../../data
+cache_dir: ../cache
+results_dir: ../results
+report_path: null           # CI publishes the JSON + gate output, not RESULTS.md
+
+datasets:
+  - name: scifact
+    max_queries: 30
+    max_corpus_docs: 330    # ~30 relevant + 300 distractors
+
+chunkers:
+  recursive-512: {type: recursive, chunk_size: 512, chunk_overlap: 64}
+
+modes: [dense, bm25, hybrid]
+rerank: [false, true]
+
+embedder: {type: sentence-transformers, model: sentence-transformers/all-MiniLM-L6-v2}
+reranker: {type: cross-encoder, model: cross-encoder/ms-marco-MiniLM-L-6-v2}
+llm: {type: fake}
+judge_llm: {type: fake}
+
+depth: 30
+candidates: 50
+rerank_top_n: 30
+warmup: 2
+
+answers:
+  enabled: true
+  n_queries: 5
+  cells: auto

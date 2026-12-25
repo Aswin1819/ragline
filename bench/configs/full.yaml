@@ -1,0 +1,55 @@
+# Full local benchmark (CPU-friendly; ~30-60 min on a laptop, most of it embedding FiQA
+# and parsing the FinanceBench PDFs on the first run - later runs reuse bench/cache/).
+#
+#   ragline bench bench/configs/full.yaml          # or: python -m ragline.bench bench/configs/full.yaml
+#
+# Relative paths resolve against this file.
+name: full
+seed: 13
+data_dir: ../../data
+cache_dir: ../cache
+results_dir: ../results
+report_path: ../RESULTS.md
+
+datasets:
+  - name: scifact            # 300 test claims, full 5,183-abstract corpus
+    chunkers: [recursive-512, fixed-256]
+  - name: fiqa               # 648 test questions over 57,638 posts -> subsample for CPU
+    max_queries: 300
+    max_corpus_docs: 15000   # all docs relevant to the kept queries + seeded random distractors
+    chunkers: [recursive-512, fixed-256]
+  - name: financebench       # SEC filings (PDF, tables); page-level evidence
+    max_docs: 6
+    max_questions: 40
+    chunkers: [fixed-800, recursive-800, structure-1200, semantic]
+
+chunkers:
+  fixed-256: {type: fixed, chunk_size: 256, chunk_overlap: 32}
+  recursive-512: {type: recursive, chunk_size: 512, chunk_overlap: 64}
+  fixed-800: {type: fixed, chunk_size: 800, chunk_overlap: 100}
+  recursive-800: {type: recursive, chunk_size: 800, chunk_overlap: 100}
+  structure-1200: {type: structure, max_chars: 1200}
+  semantic: {type: semantic}
+
+modes: [dense, bm25, hybrid]
+rerank: [false, true]
+
+embedder: {type: sentence-transformers, model: sentence-transformers/all-MiniLM-L6-v2}
+reranker: {type: cross-encoder, model: cross-encoder/ms-marco-MiniLM-L-6-v2}
+# Answer generation + judge. LLM_PROVIDER picks the transport for `claude`:
+# claude_code (local Claude Code login), anthropic (API key) or fake. If the chosen
+# one is unavailable the run falls back to the offline fake, and the report says so.
+llm: {type: claude, model: claude-sonnet-5-6}
+judge_llm: {type: claude, model: claude-opus-5-6}
+
+depth: 30
+candidates: 50
+rerank_top_n: 30
+warmup: 2
+
+answers:
+  enabled: true
+  n_queries: 20             # per selected cell; answer + judge calls are the slow/paid part
+  cells: auto               # best retrieval cell + dense/no-rerank baseline (same chunker)
+  max_contexts: 6
+  max_llm_calls: 50         # hard cap on real LLM calls per run (answers + judge + login probe)

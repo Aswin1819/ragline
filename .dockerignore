@@ -1,0 +1,11 @@
+.venv
+data
+bench/cache
+.ragline
+**/__pycache__
+.git
+docs
+bench/results
+local-env.*
+.pytest_cache
+.ruff_cache

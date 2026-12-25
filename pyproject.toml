@@ -1,0 +1,102 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ragline"
+dynamic = ["version"]
+description = "A declarative, incremental, measurable RAG pipeline engine: ingest -> parse -> chunk -> embed -> index -> retrieve -> rerank -> answer, with a benchmark harness."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [{ name = "Ragline contributors" }]
+keywords = ["rag", "retrieval", "embeddings", "pgvector", "bm25", "benchmark", "llm"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Text Processing :: Indexing",
+  "Typing :: Typed",
+]
+dependencies = [
+  "pydantic>=2.5",
+  "pyyaml>=6",
+  "numpy>=1.26",
+  "typer>=0.12",
+  "rich>=13",
+  "httpx>=0.27",
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "opentelemetry-api>=1.24",
+  "opentelemetry-sdk>=1.24",
+  "pypdf>=4",
+  "pdfplumber>=0.11",
+  "python-docx>=1.1",
+  "beautifulsoup4>=4.12",
+  "lxml>=5",
+  "markdown-it-py>=3",
+]
+
+[project.optional-dependencies]
+local = ["sentence-transformers>=3"]          # local embeddings + cross-encoder reranker
+claude = ["anthropic>=0.40"]                   # answer generation, LLM enrichment, judge
+pgvector = ["psycopg[binary]>=3.1", "pgvector>=0.2"]
+s3 = ["boto3>=1.34"]
+ocr = ["pytesseract>=0.3", "pdf2image>=1.17"]
+otlp = ["opentelemetry-exporter-otlp>=1.24"]
+dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.8", "mypy>=1.13", "types-PyYAML", "pre-commit>=4", "build", "twine"]
+all = ["ragline[local,claude,pgvector,s3,otlp]"]   # ocr also needs the tesseract and poppler binaries
+
+[project.urls]
+Homepage = "https://github.com/Aswin1819/ragline"
+Repository = "https://github.com/Aswin1819/ragline"
+Issues = "https://github.com/Aswin1819/ragline/issues"
+Documentation = "https://github.com/Aswin1819/ragline/blob/main/docs/guide/ragline-guide.pdf"
+
+[project.scripts]
+ragline = "ragline.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "ragline.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ragline = ["web/static/*", "web/static/fonts/*", "py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = [
+  "slow: needs model downloads or network",
+  "pg: needs a Postgres with pgvector (RAGLINE_PG_DSN)",
+]
+addopts = "-m 'not slow and not pg'"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["B008", "B905"]   # typer.Option in defaults is idiomatic; zip() lengths are checked by construction
+
+[tool.ruff.lint.per-file-ignores]
+# LLM prompt text and Markdown report templates read better unwrapped.
+"src/ragline/bench/judge.py" = ["E501"]
+"src/ragline/bench/report.py" = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+packages = ["ragline"]
+mypy_path = "src"
+warn_unused_ignores = true
+warn_redundant_casts = true
+check_untyped_defs = true
+# Optional heavy extras (torch, sentence-transformers, pdfplumber, psycopg, boto3) ship partial or no stubs.
+ignore_missing_imports = true

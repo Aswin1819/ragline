@@ -1,0 +1,97 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  unit:
+    name: unit tests (offline, fakes)
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.11", "3.12", "3.13"]
+        include:
+          - {os: windows-latest, python: "3.12"}   # path handling and the Claude Code subprocess
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "${{ matrix.python }}", cache: pip}
+      - run: pip install -e ".[dev,claude]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+      - run: pytest -q
+
+  package:
+    name: build and check the wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install build twine
+      - run: python -m build
+      - run: twine check --strict dist/*
+      # The wheel must carry the UI and the typing marker.
+      - run: unzip -l dist/*.whl | grep -E "web/static/(app.css|app.js|index.html)|fonts/inter|py.typed"
+
+  web:
+    name: web UI (lint, format, CSS build is current)
+    runs-on: ubuntu-latest
+    defaults:
+      run: {working-directory: web}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json}
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      # The built CSS is committed so pip users never need Node; fail if it is stale.
+      - run: npm run build && git diff --exit-code -- ../src/ragline/web/static/app.css
+
+  pgvector:
+    name: pgvector store
+    runs-on: ubuntu-latest
+    services:
+      pg:
+        image: pgvector/pgvector:pg17
+        env: {POSTGRES_USER: ragline, POSTGRES_PASSWORD: ragline, POSTGRES_DB: ragline}
+        ports: ["5507:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ragline" --health-interval 3s --health-retries 20
+    env:
+      RAGLINE_PG_DSN: postgresql://ragline:ragline@localhost:5507/ragline
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -e ".[dev,pgvector]"
+      - run: pytest -q -m pg
+
+  quality-gate:
+    name: retrieval quality gate (SciFact subset, real models)
+    runs-on: ubuntu-latest
+    needs: unit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - uses: actions/cache@v4
+        with:
+          path: |
+            data
+            ~/.cache/huggingface
+          key: bench-data-${{ hashFiles('bench/configs/ci.yaml') }}
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e ".[local]"
+      # Fails the build if recall/nDCG drop below bench/thresholds.yaml
+      - run: ragline bench bench/configs/ci.yaml --gate bench/thresholds.yaml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-ci-results
+          path: bench/results/

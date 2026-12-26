@@ -499,6 +499,7 @@ function renderRun(run) {
   const stages = Object.entries(run.stages || {});
   const cost = run.cost || {};
   const errors = (run.errors || []).length;
+  const warnings = run.warnings || [];
   return h(
     "article",
     { class: "card" },
@@ -541,6 +542,20 @@ function renderRun(run) {
       ),
       stageBar(stages),
       errors ? h("p", { class: "text-sm text-danger" }, `${plural(errors, "document")} failed in this run.`) : null,
+      warnings.length
+        ? h(
+            "div",
+            { class: "text-sm" },
+            h("p", { class: "font-medium text-warning" }, `${plural(warnings.length, "warning")} to check:`),
+            h(
+              "ul",
+              { class: "mt-1 list-disc space-y-0.5 pl-5 text-muted-foreground" },
+              warnings
+                .slice(0, 8)
+                .map((w) => h("li", {}, h("span", { class: "font-mono" }, w.doc_id), `: ${w.warning}`)),
+            ),
+          )
+        : null,
       h("p", { class: "font-mono text-xs text-muted-foreground" }, `version ${run.version ?? DASH}`),
     ),
   );
@@ -1263,7 +1278,10 @@ function jumpTo(el) {
 }
 
 function renderUsage(usage) {
-  const entries = Object.entries(usage || {}).filter(([k]) => k !== "retrieval_ms");
+  // Lists and drafts get their own alerts above; the table shows a count instead.
+  const hidden = new Set(["retrieval_ms", "weak_citations", "rejected_text"]);
+  const entries = Object.entries(usage || {}).filter(([k]) => !hidden.has(k));
+  if (Array.isArray(usage?.weak_citations)) entries.push(["weak_citations", usage.weak_citations.length]);
   const retrieval = usage?.retrieval_ms || {};
   if (!entries.length) return emptyState("No usage reported", null);
   return h(
@@ -1350,6 +1368,30 @@ async function runAnswer(ev) {
                     { class: "mt-0.5 text-muted-foreground" },
                     "Ragline abstains instead of guessing. Reason: ",
                     h("span", { class: "code" }, data.abstain_reason || "not given"),
+                  ),
+                  data.usage?.rejected_text
+                    ? h(
+                        "details",
+                        { class: "mt-2 text-sm" },
+                        h("summary", {}, "Show the draft that was withheld (not properly cited)"),
+                        h("p", { class: "mt-1 whitespace-pre-wrap text-muted-foreground" }, data.usage.rejected_text),
+                      )
+                    : null,
+                ),
+              )
+            : null,
+          !data.abstained && data.usage?.weak_citations?.length
+            ? h(
+                "div",
+                { class: "alert-warning", role: "note" },
+                h(
+                  "div",
+                  {},
+                  h("p", { class: "font-medium" }, "Check these citations before relying on the answer"),
+                  h(
+                    "ul",
+                    { class: "mt-1 list-disc pl-5 text-sm text-muted-foreground" },
+                    data.usage.weak_citations.map((w) => h("li", {}, `[${w.marker}] ${w.reason}`)),
                   ),
                 ),
               )

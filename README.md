@@ -124,15 +124,15 @@ configs: `${ENV_VAR}` is expanded and connectors take env-var *names* for auth.
 ```yaml
 sources:   [{type: local, path: ./docs}, {type: web, sitemap: https://example.com/sitemap.xml}]
 parser:    {type: auto, ocr: true}
-cleaners:  [{type: normalize}, {type: dedup, near_threshold: 0.9}]
+cleaners:  [{type: normalize}, {type: injection_guard}, {type: dedup, near_threshold: 0.9}]
 chunker:   {type: structure, max_chars: 1200}            # fixed | recursive | structure | semantic
 enrichers: [{type: llm, questions: 3}]                   # optional
 embedder:  {type: sentence-transformers}                 # | openai-compatible | fake
 store:     {type: pgvector}                              # | local
 retrieval: {mode: hybrid, k: 10, filters: {lang: en}}    # dense | bm25 | hybrid
 rerank:    {enabled: true, type: cross-encoder}
-generation: {llm: {type: claude, model: claude-sonnet-5-6}, min_score: -2.0}
-runtime:   {batch_size: 64, concurrency: 4, max_retries: 3, trace: file}
+generation: {llm: {type: claude, model: claude-sonnet-5-6}, min_score: -2.0, require_citations: false}
+runtime:   {batch_size: 64, concurrency: 4, max_retries: 3, max_doc_mb: 50, trace: file}
 ```
 
 ## CLI
@@ -201,6 +201,8 @@ npm run screenshots           # refresh docs/images/ (needs `ragline serve` and 
 ## Docs
 
 - [docs/guide/ragline-guide.pdf](docs/guide/ragline-guide.pdf) - the illustrated learning guide (diagrams, charts, results in plain English)
+- [docs/scenarios.md](docs/scenarios.md) - five teams (helpdesk, legal, fintech, platform, content owner) run end to end with real Claude
+- [docs/edge-cases.md](docs/edge-cases.md) - every edge case tried: expected, before, fix or decision, regression test
 - [LEARNING.md](LEARNING.md) - reading order, how each stage works and why, exercises
 - [CUSTOMER_BRIEF.md](CUSTOMER_BRIEF.md) - an enterprise team adopting Ragline
 - [DECISIONS.md](DECISIONS.md) - design decisions with trade-offs

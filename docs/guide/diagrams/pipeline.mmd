@@ -1,7 +1,7 @@
 flowchart TB
   subgraph ING["Ingest  ·  ragline ingest"]
     direction LR
-    A["Sources<br/>folder · web · S3<br/>REST · JSONL"] --> B["Parse<br/>text, headings,<br/>tables, pages"] --> C["Clean<br/>normalize,<br/>dedup"] --> D["Chunk<br/>fixed · recursive<br/>structure · semantic"] --> E["Enrich<br/>(optional)"] --> F["Embed<br/>with cache"]
+    A["Sources<br/>folder · web · S3<br/>REST · JSONL"] --> B["Parse<br/>text, headings,<br/>tables, pages"] --> C["Clean<br/>normalize, guard,<br/>dedup"] --> D["Chunk<br/>fixed · recursive<br/>structure · semantic"] --> E["Enrich<br/>(optional)"] --> F["Embed<br/>with cache"]
   end
   G[("Index version<br/>staging → atomic swap → active")]
   subgraph QRY["Query  ·  ragline query / answer"]

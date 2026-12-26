@@ -1,0 +1,10 @@
+flowchart LR
+  QS["The team's labelled<br/>questions (JSONL)"] --> E1["eval:<br/>structure + name"]
+  QS --> E2["eval:<br/>structure, no name"]
+  QS --> E3["eval:<br/>recursive 400"]
+  E1 --> T["One table: recall, nDCG, MRR,<br/>latency per mode, ± rerank"]
+  E2 --> T
+  E3 --> T
+  T --> D{"Measurable<br/>difference?"}
+  D -- yes --> PICK["Use the better one"]
+  D -- no --> CHEAP["Use the cheaper one;<br/>add questions, re-run later"]

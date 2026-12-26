@@ -12,7 +12,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from .errors import RaglineError
+from .errors import ConfigError, RaglineError
 
 app = typer.Typer(
     add_completion=False,
@@ -36,6 +36,7 @@ sources:
 parser: {type: auto, ocr: true, pdf_tables: true}
 cleaners:
   - {type: normalize}
+  - {type: injection_guard}       # drops paragraphs that give orders to AI assistants (warns)
   - {type: dedup, near_threshold: 0.9}
 chunker: {type: structure, max_chars: 1200, min_chars: 200}
 enrichers: []                  # e.g. [{type: keywords}] or [{type: llm, questions: 3}]
@@ -135,6 +136,11 @@ def ingest(
     console.print(f"cost: ${rep.cost.get('usd', 0):.4f}")
     for e in rep.errors[:10]:
         console.print(f"[red]error[/] {e['doc_id']}: {e['error']}")
+    for w in rep.warnings[:10]:
+        console.print(f"[yellow]warning[/] {w['doc_id']}: {w['warning']}")
+    for doc_id, (_, twin) in list(rep.dropped.items())[:10]:
+        if twin:
+            console.print(f"[dim]skipped {doc_id}: duplicate of {twin}[/]")
 
 
 @app.command()
@@ -192,8 +198,11 @@ def answer(
             p.cfg.generation.llm = Component(type=llm)  # drop provider-specific params
         try:
             a = p.answer(question, k=k, mode=mode, rerank=rerank)
-        except RuntimeError as e:
-            console.print(f"[red]{e}[/]")
+        except RaglineError:
+            raise  # bad config or arguments: printed by main() like any other user error
+        except Exception as e:  # the LLM call itself (credentials, timeout, network, rate limit)
+            msg = str(e) if isinstance(e, RuntimeError) else f"answer generation failed: {type(e).__name__}: {e}"
+            console.print(f"[red]{msg}[/]")
             raise typer.Exit(2) from e
     if as_json:
         from .api.app import answer_json
@@ -220,6 +229,14 @@ def eval_cmd(
     from .bench.metrics import chunks_to_docs, evaluate_query, mean_metrics
 
     rows = [json.loads(line) for line in queries.read_text(encoding="utf-8").splitlines() if line.strip()]
+    # A question with no relevant document ("must refuse") has nothing to retrieve: scoring it
+    # would count as a miss and pull every mode's recall down by the same amount.
+    skipped = sum(1 for r in rows if not r.get("relevant"))
+    rows = [r for r in rows if r.get("relevant")]
+    if not rows:
+        raise ConfigError(f"{queries.name}: no question lists a relevant document")
+    if skipped:
+        console.print(f"[dim]skipped {skipped} question(s) with no relevant document (refusal checks)[/]")
     qrels = {str(i): {d: 1 for d in r["relevant"]} for i, r in enumerate(rows)}
     t = Table("mode", "rerank", f"recall@{k}", "ndcg@10", f"mrr@{k}", "p50 ms")
     with _pipeline(config) as p:
@@ -289,7 +306,12 @@ def ui(host: str = "127.0.0.1", port: int = 3107, api: str = "http://127.0.0.1:8
 def versions(config: str = CFG) -> None:
     """List index versions."""
     with _pipeline(config) as p:
+        # The id is what `ragline rollback` takes, so it is never cut; long notes and
+        # fingerprints give way instead (a narrow terminal used to show "v20261226-112…").
         t = Table("version", "status", "docs", "chunks", "fingerprint", "note")
+        t.columns[0].no_wrap = True
+        t.columns[0].min_width = 23
+        t.columns[4].max_width = 12
         for v in p.store.list_versions():
             t.add_row(
                 v["version"], v["status"], str(v["n_docs"]), str(v["n_chunks"]), v["fingerprint"], v["note"] or ""

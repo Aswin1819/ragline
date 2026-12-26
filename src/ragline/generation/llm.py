@@ -132,7 +132,7 @@ class FakeLLM(LLMClient):
         for key, reply in self.responses.items():
             if key in prompt:
                 return reply
-        contexts = re.findall(r"^\[(\d+)\][^\n]*\n(.*?)(?=^\[\d+\]|^Question:|\Z)", prompt, re.S | re.M)
+        contexts = re.findall(r"^\[(\d+)\][^\n]*\n(.*?)(?=^\[\d+\]|^</sources>|^Question:|\Z)", prompt, re.S | re.M)
         q = re.search(r"^Question:\s*(.+)$", prompt, re.M)
         if contexts and q:
             qwords = _words(q.group(1))

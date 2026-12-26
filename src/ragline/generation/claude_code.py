@@ -26,7 +26,9 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import signal
 import subprocess
+import sys
 import tempfile
 from collections.abc import Mapping
 from typing import Any
@@ -98,6 +100,48 @@ def parse_output(stdout: str) -> dict[str, Any]:
     return obj
 
 
+def _kill_tree(proc: subprocess.Popen[str]) -> None:
+    """Stop the CLI and everything it started. On Windows ``claude`` is an npm
+    ``.cmd`` shim: killing only ``cmd.exe`` leaves the real CLI running with our
+    output pipe open, so reading the pipe would still block until it exits."""
+    if sys.platform == "win32":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True, check=False)
+    else:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            proc.kill()
+
+
+def run_with_timeout(cmd: list[str], stdin: str, timeout: float, cwd: str, exe: str) -> tuple[str, str, int]:
+    """Run ``cmd`` with ``stdin``; on timeout kill its whole process tree and raise ClaudeCodeError."""
+    try:
+        proc = subprocess.Popen(
+            cmd,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            cwd=cwd,
+            env=subprocess_env(),
+            start_new_session=sys.platform != "win32",  # own process group, so killpg reaches children
+        )
+    except OSError as e:
+        raise ClaudeCodeError(f"Could not run {exe}: {e}") from e
+    try:
+        out, err = proc.communicate(stdin, timeout=timeout)
+    except subprocess.TimeoutExpired as e:
+        _kill_tree(proc)
+        try:
+            proc.communicate(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+        raise ClaudeCodeError(f"Claude Code timed out after {timeout:.0f}s") from e
+    return out, err, proc.returncode
+
+
 @register("llm", "claude-code")
 class ClaudeCodeClient(LLMClient):
     """LLM client that shells out to ``claude -p`` (one turn, no tools)."""
@@ -125,25 +169,10 @@ class ClaudeCodeClient(LLMClient):
             with open(system_file, "w", encoding="utf-8") as fh:
                 fh.write(system)
             cmd = build_command(self.executable, self.cli_model, system_file, self.max_turns)
-            try:
-                proc = subprocess.run(
-                    cmd,
-                    input=prompt,
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
-                    timeout=self.timeout,
-                    cwd=cwd,
-                    env=subprocess_env(),
-                )
-            except subprocess.TimeoutExpired as e:
-                raise ClaudeCodeError(f"Claude Code timed out after {self.timeout:.0f}s") from e
-            except OSError as e:
-                raise ClaudeCodeError(f"Could not run {self.executable}: {e}") from e
-        if not proc.stdout.strip():
-            raise ClaudeCodeError(f"Claude Code exited {proc.returncode} with no output: {proc.stderr.strip()[:400]}")
-        obj = parse_output(proc.stdout)
+            stdout, stderr, returncode = run_with_timeout(cmd, prompt, self.timeout, cwd, self.executable)
+        if not stdout.strip():
+            raise ClaudeCodeError(f"Claude Code exited {returncode} with no output: {stderr.strip()[:400]}")
+        obj = parse_output(stdout)
         usage = obj.get("usage") or {}
         inp = (
             int(usage.get("input_tokens") or 0)

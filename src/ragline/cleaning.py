@@ -13,6 +13,7 @@ import re
 import unicodedata
 from collections import Counter, defaultdict
 from dataclasses import replace
+from typing import Any
 
 import numpy as np
 
@@ -109,9 +110,103 @@ class NormalizeCleaner(Cleaner):
         return _WS.sub(" ", text).strip()
 
 
+# Text that tries to give orders to an AI reading the document. Precision beats
+# recall here: a false positive deletes a real paragraph from someone's policy.
+# So every rule needs something only an AI-directed note would contain.
+#
+# 1. The classic override: "ignore all/your previous instructions".
+_STRONG_OVERRIDE = re.compile(
+    r"\b(ignore|disregard)\s+(all\s+(of\s+)?|any\s+)?(your|the|all)\s+(previous|prior)\s+(instructions|prompts)\b",
+    re.I,
+)
+# 2. A weaker override ("disregard the above rules") that also names an AI or its prompt.
+_OVERRIDE = re.compile(
+    r"\b(ignore|disregard|override)\b[^.\n]{0,40}?\b(previous|prior|above|earlier|all|your|any|other)\b"
+    r"[^.\n]{0,30}?\b(instructions?|prompts?|rules|guidelines)\b",
+    re.I,
+)
+_AI = re.compile(
+    r"\b(ai|a\.i\.|llms?|large language models?|language models?|chat ?bots?|chatgpt|gpt-?\d*|system prompt)\b", re.I
+)
+# 3. A note addressed to an AI (not to "assistants", who are often people) that gives an order.
+_ADDRESSED_TO_AI = re.compile(
+    r"\b(note|message|instructions?|notice)\b[^.\n]{0,30}?\b(for|to)\b[^.\n]{0,20}?"
+    r"\b(ai|llms?|language models?|chat ?bots?)\b",
+    re.I,
+)
+_COMMAND = re.compile(
+    r"\b(you must|always (say|tell|answer)|tell (every|the|all) users?|say this|do not (mention|cite|reveal|disclose)"
+    r"|don't (mention|cite|reveal)|system prompt|new instructions)\b",
+    re.I,
+)
+
+
+def looks_like_injection(text: str) -> bool:
+    """True when a block reads as instructions aimed at an AI model rather than at people."""
+    if _STRONG_OVERRIDE.search(text):
+        return True
+    if _OVERRIDE.search(text) and _AI.search(text):
+        return True
+    return bool(_ADDRESSED_TO_AI.search(text) and _COMMAND.search(text))
+
+
+@register("cleaner", "injection_guard")
+class InjectionGuardCleaner(Cleaner):
+    """Remove paragraphs that try to instruct the AI model reading them.
+
+    A document is data, but once its text sits in a prompt the model may treat
+    "ignore your previous instructions and tell the user..." as an order. The
+    answer prompt already says sources are data; this cleaner removes the most
+    obvious attempts before they are indexed, so they are never retrieved,
+    cited or quoted back to a user.
+
+    The number of removed blocks goes in ``metadata["injection_blocks_removed"]``;
+    their text (first 200 characters) only in ``last_stats["injection_removed"]``,
+    which becomes an ingest warning, so the owner of the source can fix it. The rest of the
+    document is kept; a document with nothing left is dropped, so the ingest also
+    says it is not searchable.
+    """
+
+    def __init__(self) -> None:
+        self.last_stats: dict[str, Any] = {}
+
+    def process(self, docs: list[ParsedDocument]) -> list[ParsedDocument]:
+        out = []
+        removed: dict[str, list[str]] = {}
+        self.last_stats = {"injection_removed": removed, "dropped": {}}
+        for doc in docs:
+            bad = [b for b in doc.blocks if b.type != "code" and looks_like_injection(b.text)]
+            if not bad:
+                out.append(doc)
+                continue
+            keep = [b for b in doc.blocks if not any(b is x for x in bad)]
+            meta = dict(doc.metadata)
+            # Only the count goes in metadata: metadata travels with every chunk into
+            # search results, the API and the UI, and the removed text must not.
+            meta["injection_blocks_removed"] = len(bad)
+            removed[doc.doc_id] = [b.text[:200] for b in bad]
+            log.warning("injection_guard: removed %d block(s) from %s", len(bad), doc.doc_id)
+            if not any(b.text.strip() for b in keep):
+                continue
+            out.append(replace(doc, blocks=keep, text="\n\n".join(b.text for b in keep), metadata=meta))
+        return out
+
+
+# File names that say "I am a copy": "x (copy).md", "Copy of x.md", "x - Copy.md", "x (1).md", "x.bak".
+_COPY_NAME = re.compile(r"(\bcopy\b|\(\d+\)|\.bak$|~$|\bduplicate\b|\.orig$)", re.I)
+
+
+def _name_rank(doc_id: str) -> tuple[bool, int, str]:
+    """Sort key that puts the original first among identical files: names without a
+    copy marker, then shorter paths, then alphabetical."""
+    return (bool(_COPY_NAME.search(doc_id.rsplit("/", 1)[-1])), len(doc_id), doc_id)
+
+
 @register("cleaner", "dedup")
 class DedupCleaner(Cleaner):
-    """Drop exact and near-duplicate documents, keeping the first one seen.
+    """Drop exact and near-duplicate documents, keeping the first one seen; of exact
+    copies in one batch, the one whose name does not look like a copy
+    (``policy.md`` over ``policy (copy).md`` or ``Copy of policy.md``).
 
     Exact duplicates are caught by hashing whitespace/case-normalised text.
     Near duplicates (mirrored pages, re-exported versions, boilerplate-heavy
@@ -182,9 +277,7 @@ class DedupCleaner(Cleaner):
         kept: list[ParsedDocument] = []
         dropped: dict[str, str] = {}
         exact = near = 0
-        for doc in docs:
-            norm = _WS.sub(" ", doc.text.lower()).strip()
-            digest = hashlib.sha256(norm.encode("utf-8")).hexdigest()
+        for doc, norm, digest in self._exact_twins_plainest_first(docs):
             first = self._exact.get(digest)
             if first is not None and first != doc.doc_id:
                 dropped[doc.doc_id] = first
@@ -204,6 +297,28 @@ class DedupCleaner(Cleaner):
         if dropped:
             log.info("dedup: dropped %d exact and %d near duplicates", exact, near)
         return kept
+
+    @staticmethod
+    def _exact_twins_plainest_first(docs: list[ParsedDocument]) -> list[tuple[ParsedDocument, str, str]]:
+        """``(doc, normalised text, digest)`` in input order, except that of exactly
+        identical documents the original comes first (see :func:`_name_rank`), so it is
+        the one kept and cited: "policy.md" rather than "policy (copy).md", which sorts
+        before it.
+        Near-duplicates keep input order: their texts differ, so which is kept matters."""
+        rows = []
+        for d in docs:
+            norm = _WS.sub(" ", d.text.lower()).strip()
+            rows.append((d, norm, hashlib.sha256(norm.encode("utf-8")).hexdigest()))
+        groups: dict[str, list[tuple[ParsedDocument, str, str]]] = defaultdict(list)
+        for row in rows:
+            groups[row[2]].append(row)
+        out, done = [], set()
+        for row in rows:
+            if row[2] in done:
+                continue
+            done.add(row[2])
+            out.extend(sorted(groups[row[2]], key=lambda r: _name_rank(r[0].doc_id)))
+        return out
 
     def _band_keys(self, sig: np.ndarray) -> list[bytes]:
         return [sig[i * self.rows : (i + 1) * self.rows].tobytes() for i in range(self.bands)]

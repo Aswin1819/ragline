@@ -8,7 +8,7 @@ from typing import Any
 from ..interfaces import Parser
 from ..registry import register
 from ..types import Block, ParsedDocument, RawDocument
-from .base import make_document, rows_to_markdown
+from .base import decode_text, make_document, rows_to_markdown
 
 
 @cache
@@ -29,7 +29,7 @@ class MarkdownParser(Parser):
     """
 
     def parse(self, raw: RawDocument) -> ParsedDocument:
-        text = raw.data.decode("utf-8", errors="replace")
+        text = decode_text(raw.data)
         tokens = _markdown_it().parse(text)
         blocks: list[Block] = []
         i = 0

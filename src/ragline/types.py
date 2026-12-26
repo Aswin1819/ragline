@@ -105,6 +105,10 @@ class Citation:
     doc_id: str
     uri: str = ""
     quote: str = ""
+    # False when the sentences that cite this source share few words with it, or
+    # contain a number it does not: a cheap "is the citation real?" signal.
+    supported: bool = True
+    note: str = ""
 
 
 @dataclass

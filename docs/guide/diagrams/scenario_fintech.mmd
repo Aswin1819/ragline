@@ -1,0 +1,7 @@
+flowchart LR
+  F["6 filings<br/>PDF with tables"] --> P["Parse pages<br/>and tables"]
+  P --> T{"Page has<br/>a text layer?"}
+  T -- no --> WARN["Warning:<br/>Boeing pages 58, 60<br/>need OCR"]
+  T -- yes --> CH["One chunk per page,<br/>starting with the<br/>filing name"]
+  CH --> IDX[("Index<br/>4,983 chunks")]
+  IDX --> ANS["Question → answer<br/>that cites the page"]

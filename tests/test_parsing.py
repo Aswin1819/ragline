@@ -277,8 +277,9 @@ def test_auto_dispatch(report_pdf: bytes) -> None:
 
 def test_auto_plain_text_and_json_fallback() -> None:
     parser = AutoParser()
+    # not UTF-8: decoded as Windows-1252, where 0xff is "ÿ" (not the U+FFFD replacement character)
     doc = parser.parse(raw(b"first para\n\nsecond \xff para", "notes.txt", "text/plain"))
-    assert [b.text for b in doc.blocks] == ["first para", "second \ufffd para"]
+    assert [b.text for b in doc.blocks] == ["first para", "second \xff para"]
     doc = parser.parse(raw(b'{"k": "v"}', "data.json", "application/json"))
     assert doc.text == '{\n  "k": "v"\n}'
 

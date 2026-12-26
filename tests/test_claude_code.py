@@ -1,9 +1,11 @@
 """The claude_code provider: CLI command, env hygiene, output parsing, provider
-selection, bench budget and the --answers-only path. ``subprocess.run`` is
-mocked, so nothing here calls the real CLI."""
+selection, bench budget and the --answers-only path. ``run_with_timeout`` is
+mocked, so nothing here calls the real CLI (except the process-tree timeout
+test, which runs a small Python child that never answers)."""
 
 import json
-import subprocess
+import sys
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -29,7 +31,7 @@ def _ok(result: str, **extra) -> str:
 
 
 class FakeRun:
-    """Stands in for subprocess.run; replies by prompt content and records each call."""
+    """Stands in for the CLI process; replies by prompt content and records each call."""
 
     def __init__(self, reply=None):
         self.calls = []
@@ -59,10 +61,20 @@ class FakeRun:
         return SimpleNamespace(returncode=0, stdout=self.reply(cmd, kw["input"]), stderr="")
 
 
+def use_cli(monkeypatch, run) -> None:
+    """Route ClaudeCodeClient's process call to ``run(cmd, input=, cwd=, env=)``."""
+
+    def fake(cmd, stdin, timeout, cwd, exe):
+        r = run(cmd, input=stdin, cwd=cwd, env=cc.subprocess_env())
+        return r.stdout, r.stderr, r.returncode
+
+    monkeypatch.setattr(cc, "run_with_timeout", fake)
+
+
 @pytest.fixture
 def fake_cli(monkeypatch):
     run = FakeRun()
-    monkeypatch.setattr(cc.subprocess, "run", run)
+    use_cli(monkeypatch, run)
     monkeypatch.setenv("RAGLINE_CLAUDE_BIN", "claude-test")
     return run
 
@@ -115,23 +127,32 @@ def test_complete_runs_cli_with_prompt_on_stdin(fake_cli, monkeypatch):
 def test_complete_raises_clear_errors(monkeypatch):
     monkeypatch.setenv("RAGLINE_CLAUDE_BIN", "claude-test")
     client = cc.ClaudeCodeClient()
-    monkeypatch.setattr(
-        cc.subprocess,
-        "run",
+    use_cli(
+        monkeypatch,
         FakeRun(lambda cmd, p: json.dumps({"type": "result", "is_error": True, "result": "OAuth token has expired"})),
     )
     with pytest.raises(cc.ClaudeCodeError, match="expired"):
         client.complete("s", "p")
-    monkeypatch.setattr(cc.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=1, stdout="", stderr="boom"))
+    use_cli(monkeypatch, lambda *a, **k: SimpleNamespace(returncode=1, stdout="", stderr="boom"))
     with pytest.raises(cc.ClaudeCodeError, match="boom"):
         client.complete("s", "p")
 
-    def slow(*a, **k):
-        raise subprocess.TimeoutExpired("claude", 1)
 
-    monkeypatch.setattr(cc.subprocess, "run", slow)
+def test_timeout_kills_the_whole_process_tree(tmp_path):
+    """Regression: on Windows `claude` is a .cmd shim, and killing only the shim left
+    the real CLI holding the output pipe, so a 4 s timeout took 30 s (the child's
+    full run). The child here starts a grandchild that keeps stdout open."""
+    child = tmp_path / "child.py"
+    child.write_text(
+        "import subprocess, sys, time\n"
+        "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+        "time.sleep(60)\n",
+        encoding="utf-8",
+    )
+    started = time.monotonic()
     with pytest.raises(cc.ClaudeCodeError, match="timed out"):
-        client.complete("s", "p")
+        cc.run_with_timeout([sys.executable, str(child)], "prompt", 2, str(tmp_path), "child")
+    assert time.monotonic() - started < 20
 
 
 def test_resolve_llm_spec_matrix():
@@ -163,9 +184,8 @@ def test_bench_probe_failure_falls_back_and_says_why(monkeypatch):
 
     monkeypatch.setenv("RAGLINE_CLAUDE_BIN", "claude-test")
     monkeypatch.setenv("LLM_PROVIDER", "claude_code")
-    monkeypatch.setattr(
-        cc.subprocess,
-        "run",
+    use_cli(
+        monkeypatch,
         FakeRun(lambda cmd, p: json.dumps({"type": "result", "is_error": True, "result": "Please run /login"})),
     )
     info = {}

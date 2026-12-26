@@ -1,0 +1,8 @@
+flowchart TB
+  Q["Lawyer asks:<br/>what is the<br/>liability cap?"] --> R["Retrieve<br/>contract +<br/>amendment pages"]
+  R --> L["Claude drafts<br/>an answer with<br/>[n] markers"]
+  L --> C{"Every claim cited?<br/>Every marker valid?"}
+  C -- yes --> S{"Cited page has the<br/>words and numbers?"}
+  S -- yes --> A["Answer +<br/>clause citations"]
+  S -- no --> W["Answer +<br/>'check this citation'"]
+  C -- "no (strict mode)" --> X["'I don't know'<br/>draft kept for review"]

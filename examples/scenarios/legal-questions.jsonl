@@ -1,0 +1,10 @@
+{"query": "What is the liability cap under the Coriander Cloud agreement?", "relevant": ["amendment-1-2025.pdf", "msa-coriander-2024.pdf"], "expect": "24 months of fees since Amendment No. 1 (1 July 2025); originally 12 months", "kind": "conflict"}
+{"query": "How much notice is needed to terminate the Coriander contract for convenience?", "relevant": ["amendment-1-2025.pdf", "msa-coriander-2024.pdf"], "expect": "60 days since Amendment No. 1; originally 90 days", "kind": "conflict"}
+{"query": "Within how many hours must Coriander report a personal data breach?", "relevant": ["dpa-coriander-2024.pdf"], "expect": "48 hours", "kind": "answerable"}
+{"query": "Where may Coriander store our personal data?", "relevant": ["dpa-coriander-2024.pdf"], "expect": "only UK and EEA", "kind": "answerable"}
+{"query": "What are the payment terms for Coriander invoices?", "relevant": ["msa-coriander-2024.pdf"], "expect": "45 days from receipt, invoiced annually in advance", "kind": "answerable"}
+{"query": "What service credit applies if availability drops below target?", "relevant": ["msa-coriander-2024.pdf"], "expect": "5 percent per 0.1 percent below 99.9, max 30 percent", "kind": "answerable"}
+{"query": "Which law governs the Coriander agreement?", "relevant": ["msa-coriander-2024.pdf"], "expect": "England and Wales", "kind": "answerable"}
+{"query": "How long do confidentiality obligations last after the MSA ends?", "relevant": ["msa-coriander-2024.pdf"], "expect": "five years", "kind": "answerable"}
+{"query": "How long does the Pinecrest NDA keep information confidential?", "relevant": [], "expect": "the NDA is a scan with no text: must refuse and the ingest must flag the file", "kind": "unanswerable"}
+{"query": "What is the liability cap in our contract with Pinecrest Robotics?", "relevant": [], "expect": "not in the corpus: must refuse", "kind": "unanswerable"}

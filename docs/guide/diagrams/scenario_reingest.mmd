@@ -1,0 +1,8 @@
+stateDiagram-v2
+  direction LR
+  [*] --> v1: ingest<br/>8 docs
+  v1 --> v2: ingest after<br/>edit + delete + add
+  v2 --> v1: rollback v1<br/>(answers say 15 minutes)
+  v1 --> v2: rollback v2<br/>(answers say 30 minutes)
+  v2 --> staged: ingest,<br/>7 of 8 files gone
+  staged --> v2: refused<br/>(mass-delete guard)

@@ -8,7 +8,7 @@ from pathlib import PurePosixPath
 from ..interfaces import Parser
 from ..registry import register
 from ..types import Block, ParsedDocument, RawDocument
-from .base import make_document
+from .base import decode_text, make_document
 from .docx import DocxParser
 from .html import HtmlParser
 from .markdown import MarkdownParser
@@ -38,7 +38,7 @@ _MIME_KIND = {
 class AutoParser(Parser):
     """Pick a parser from the MIME type, then the URI extension, then magic bytes.
 
-    Anything unrecognised is decoded as UTF-8 text (``errors="replace"``), so
+    Anything unrecognised is decoded as text (UTF-8, else Windows-1252/Latin-1), so
     an odd file degrades to plain paragraphs instead of failing the run.
     JSON is pretty-printed so keys and values tokenise sensibly.
     """
@@ -71,7 +71,7 @@ class AutoParser(Parser):
         kind = self.detect(raw)
         if kind in self._parsers:
             return self._parsers[kind].parse(raw)
-        text = raw.data.decode("utf-8", errors="replace")
+        text = decode_text(raw.data)
         if kind == "json":
             try:
                 text = json.dumps(json.loads(text), indent=2, ensure_ascii=False)

@@ -1,0 +1,22 @@
+# Scenario: the legal team checks contract terms and needs page-exact citations.
+#   python examples/scenarios/build_legal_pdfs.py      # only if you want to rebuild the PDFs
+#   ragline ingest -c examples/scenarios/legal.yaml
+#   ragline answer "What is the liability cap with Coriander Cloud?" -c examples/scenarios/legal.yaml
+name: legal-contracts
+state_dir: ../../.ragline/scenarios/legal
+sources:
+  - type: local
+    path: legal
+    glob: "*.pdf"
+parser: {type: auto}
+# one page per chunk, so every citation names a single page; each chunk starts with the file name
+chunker: {type: structure, max_chars: 1200, min_chars: 150, context: "{name}", page_breaks: true}
+embedder: {type: sentence-transformers, model: sentence-transformers/all-MiniLM-L6-v2}
+store: {type: local}
+retrieval: {mode: hybrid, k: 8}
+rerank: {enabled: true, type: cross-encoder}
+generation:
+  llm: {type: claude, model: claude-sonnet-5-6}
+  max_contexts: 5
+  # Legal needs every claim tied to a clause: an answer with no valid citation is withheld.
+  require_citations: true

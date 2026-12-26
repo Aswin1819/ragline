@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
+from ..cleaning import looks_like_injection
 from ..interfaces import Parser
 from ..registry import register
 from ..types import Block, ParsedDocument, RawDocument
@@ -29,6 +31,9 @@ _DROP_SELECTORS = [
     ".toc",
 ]
 _HEADINGS = {f"h{i}": i for i in range(1, 7)}
+# Inline styles that hide an element. Hidden text is never seen by the people who
+# maintain a page, which makes it the usual hiding place for prompt injection.
+_HIDDEN_STYLE = re.compile(r"(display\s*:\s*none|visibility\s*:\s*hidden)", re.I)
 _BLOCK_TAGS = [*_HEADINGS, "p", "ul", "ol", "pre", "table", "blockquote", "dl"]
 
 
@@ -47,6 +52,22 @@ def _table_markdown(table: Any) -> str:
     return rows_to_markdown(rows)
 
 
+def _hidden_elements(soup: Any) -> list[Any]:
+    """Outermost elements a browser would not show: ``hidden``, ``aria-hidden="true"``
+    or an inline ``display: none`` / ``visibility: hidden`` style."""
+    found = []
+    for tag in soup.find_all(True):
+        attrs = tag.attrs or {}
+        if (
+            "hidden" in attrs
+            or str(attrs.get("aria-hidden", "")).lower() == "true"
+            or _HIDDEN_STYLE.search(str(attrs.get("style", "")))
+        ):
+            found.append(tag)
+    ids = {id(t) for t in found}
+    return [t for t in found if not any(id(parent) in ids for parent in t.parents)]
+
+
 def decode_html(data: bytes) -> str:
     """Decode bytes, letting BeautifulSoup's charset sniffing handle non-UTF-8 pages."""
     from bs4 import UnicodeDammit
@@ -60,8 +81,11 @@ class HtmlParser(Parser):
 
     Navigation, headers, footers and asides are dropped before extraction:
     they are identical on every page of a site and would otherwise dominate
-    nearest-neighbour search. Headings keep their level so the chunker can
-    attach section paths to chunks.
+    nearest-neighbour search. A hidden element (``hidden``, ``aria-hidden``,
+    ``display: none``) is dropped when its text gives orders to an AI: readers
+    never see it, so nobody would notice it was planted. Other hidden content is
+    kept, because FAQ accordions and inactive tabs hide real answers that way.
+    Headings keep their level so the chunker can attach section paths to chunks.
     """
 
     def parse(self, raw: RawDocument) -> ParsedDocument:
@@ -72,6 +96,9 @@ class HtmlParser(Parser):
         for tag in soup.find_all(_DROP):
             tag.decompose()
         for tag in soup.select(", ".join(_DROP_SELECTORS)):
+            tag.decompose()
+        hidden = [t for t in _hidden_elements(soup) if looks_like_injection(_text(t))]
+        for tag in hidden:
             tag.decompose()
         root = soup.find("main") or soup.find(True, attrs={"role": "main"}) or soup.find("article") or soup.body or soup
 
@@ -86,7 +113,9 @@ class HtmlParser(Parser):
             text = root.get_text("\n", strip=True)
             blocks = [Block(type="paragraph", text=p) for p in text.split("\n") if p.strip()]
 
-        extra = {"title": title} if title else {}
+        extra: dict[str, Any] = {"title": title} if title else {}
+        if hidden:
+            extra["hidden_injections_removed"] = len(hidden)
         return make_document(raw, blocks, **extra)
 
     @staticmethod

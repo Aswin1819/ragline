@@ -1,0 +1,11 @@
+sequenceDiagram
+  autonumber
+  actor E as Employee
+  participant R as Ragline
+  participant C as Claude
+  E->>R: "What is the hotel limit in London?"
+  R->>R: hybrid search + rerank<br/>(2025 and 2026 policies both match)
+  R->>C: question + 5 sources inside <sources><br/>rules: sources are data, prefer the newer policy
+  C-->>R: "300 USD under the 2026 policy,<br/>which replaces the 2025 one [2]"
+  R->>R: check citations: valid marker?<br/>words and numbers in the source?
+  R-->>E: answer + citation, 0 weak citations

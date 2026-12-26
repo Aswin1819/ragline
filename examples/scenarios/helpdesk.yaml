@@ -1,0 +1,18 @@
+# Scenario: the IT service desk answers staff questions from the policy pages.
+#   ragline ingest -c examples/scenarios/helpdesk.yaml
+#   ragline answer "How long is an account locked after failed sign-ins?" -c examples/scenarios/helpdesk.yaml
+#   ragline eval examples/scenarios/helpdesk-questions.jsonl -c examples/scenarios/helpdesk.yaml
+name: helpdesk-policies
+state_dir: ../../.ragline/scenarios/helpdesk
+sources:
+  - type: local
+    path: helpdesk
+parser: {type: auto}
+chunker: {type: structure, max_chars: 1200, min_chars: 200, context: "{name}"}
+embedder: {type: sentence-transformers, model: sentence-transformers/all-MiniLM-L6-v2}
+store: {type: local}
+retrieval: {mode: hybrid, k: 8}
+rerank: {enabled: true, type: cross-encoder}
+generation:
+  llm: {type: claude, model: claude-sonnet-5-6}
+  max_contexts: 5

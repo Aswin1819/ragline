@@ -22,6 +22,7 @@ still helps when only, say, the chunk overlap changed).
 
 from __future__ import annotations
 
+import difflib
 import functools
 import hashlib
 import inspect
@@ -51,9 +52,11 @@ from ..interfaces import (
     VectorStore,
     validate_filters,
 )
+from ..parsing.base import ParseError
 from ..retrieval.retriever import RetrievalResult, Retriever
 from ..retry import with_retries
 from ..types import Answer, Chunk, ParsedDocument, RawDocument, ScoredChunk
+from .lock import ingest_lock
 from .observability import CostTracker, StageMetrics, TrackedEmbedder, TrackedLLM, make_tracer, stage_span
 
 log = logging.getLogger("ragline")
@@ -101,6 +104,9 @@ class IngestReport:
     stages: dict[str, dict[str, float]] = field(default_factory=dict)
     cost: dict[str, Any] = field(default_factory=dict)
     errors: list[dict[str, str]] = field(default_factory=list)
+    # Documents that were indexed (or dropped) but need a person to look: scanned pages
+    # without text, files that came out empty, paragraphs removed as prompt injection.
+    warnings: list[dict[str, str]] = field(default_factory=list)
     # Documents a cleaner dropped: doc_id -> [content_hash, kept_doc_id or ""]. Lets the
     # next run keep an unchanged duplicate dropped without re-parsing it.
     dropped: dict[str, list[str]] = field(default_factory=dict)
@@ -110,14 +116,39 @@ class IngestReport:
         return asdict(self)
 
 
+def _snippet(text: str, limit: int = 120) -> str:
+    """``text`` cut at a word boundary near ``limit`` characters, with an ellipsis if cut."""
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    return text[:limit].rsplit(" ", 1)[0] + "…"
+
+
+def _page_list(pages: list[int], limit: int = 12) -> str:
+    shown = ", ".join(str(p) for p in pages[:limit])
+    return shown + (f" and {len(pages) - limit} more" if len(pages) > limit else "")
+
+
 def _build(kind: str, comp: Component, cfg: PipelineConfig) -> Any:
     params = {
         k: (v.replace("${state_dir}", cfg.state_dir) if isinstance(v, str) else v) for k, v in comp.params.items()
     }
     cls = registry.get(kind, comp.type)
     # Components that keep files (stores, caches) get the pipeline's state dir.
-    if "state_dir" in inspect.signature(cls.__init__).parameters:
+    sig = inspect.signature(cls.__init__)
+    if "state_dir" in sig.parameters:
         params.setdefault("state_dir", cfg.state_dir)
+    takes_any = any(p.kind is inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values())
+    accepted = [n for n, p in sig.parameters.items() if n != "self" and p.kind is not inspect.Parameter.VAR_KEYWORD]
+    unknown = [k for k in params if k not in accepted]
+    if unknown and not takes_any:
+        hints = [
+            f"'{k}'" + (f" (did you mean '{m[0]}'?)" if (m := difflib.get_close_matches(k, accepted, 1)) else "")
+            for k in unknown
+        ]
+        raise ConfigError(
+            f"{kind} '{comp.type}' does not take {', '.join(hints)}. It takes: {', '.join(accepted) or 'no settings'}."
+        )
     return cls(**params)
 
 
@@ -186,6 +217,21 @@ class Pipeline:
 
     # ------------------------------------------------------------ ingest
     def ingest(
+        self,
+        connectors: list[Connector] | None = None,
+        resume: bool = False,
+        activate: bool = True,
+        full: bool = False,
+        allow_mass_delete: bool = False,
+    ) -> IngestReport:
+        """Run an incremental ingest while holding the index's ingest lock
+        (see :mod:`ragline.runtime.lock`); a second ingest raises ConflictError.
+
+        Arguments as for :meth:`_ingest`."""
+        with ingest_lock(self.cfg.state_dir):
+            return self._ingest(connectors, resume, activate, full, allow_mass_delete)
+
+    def _ingest(
         self,
         connectors: list[Connector] | None = None,
         resume: bool = False,
@@ -380,9 +426,18 @@ class Pipeline:
         source_of = {raw.doc_id: src for raw, src in work}
         hash_of = {raw.doc_id: raw.content_hash for raw, _ in work}
 
+        limit = int(rt.max_doc_mb * 1024 * 1024)
+
         def parse_one(raw: RawDocument) -> ParsedDocument | None:
             try:
-                doc = with_retries(lambda: parser.parse(raw), rt.max_retries, rt.retry_backoff, f"parse {raw.doc_id}")
+                if len(raw.data) > limit:
+                    raise ParseError(
+                        f"{raw.doc_id}: {len(raw.data) / 2**20:.0f} MB is over the {rt.max_doc_mb:g} MB limit "
+                        f"(runtime.max_doc_mb); split the file or raise the limit"
+                    )
+                doc = with_retries(
+                    lambda: parser.parse(raw), rt.max_retries, rt.retry_backoff, f"parse {raw.doc_id}", (ParseError,)
+                )
                 doc.content_hash = raw.content_hash
                 doc.metadata.setdefault("source", source_of[raw.doc_id])
                 return doc
@@ -401,16 +456,50 @@ class Pipeline:
         if keep_old:
             self.store.copy_docs(self.store.active_version(), report.version, keep_old)  # type: ignore[arg-type]
 
+        for d in docs:
+            if d.metadata.get("hidden_injections_removed"):
+                n_hidden = d.metadata["hidden_injections_removed"]
+                report.warnings.append(
+                    {
+                        "doc_id": d.doc_id,
+                        "warning": f"removed {n_hidden} hidden HTML element(s) that give instructions to AI "
+                        "assistants (possible prompt injection)",
+                    }
+                )
+            missing = d.metadata.get("ocr_needed_pages")
+            if missing:
+                n = d.metadata.get("pages") or "?"
+                report.warnings.append(
+                    {
+                        "doc_id": d.doc_id,
+                        "warning": f"{len(missing)} of {n} pages have no text layer (scanned?) and were not "
+                        f"OCR'd: pages {_page_list(missing)}. Install the OCR extra or provide a text PDF.",
+                    }
+                )
+
         with stage_span(self.tracer, metrics, "clean", len(docs)):
             before = len(docs)
             for c in cleaners:
                 ids_in = {d.doc_id: d.content_hash for d in docs}
                 docs = c.process(docs)
                 kept_ids = {d.doc_id for d in docs}
-                twins = (getattr(c, "last_stats", None) or {}).get("dropped", {})
+                stats = getattr(c, "last_stats", None) or {}
+                twins = stats.get("dropped", {})
+                for doc_id, removed in (stats.get("injection_removed") or {}).items():
+                    report.warnings.append(
+                        {
+                            "doc_id": doc_id,
+                            "warning": f"removed {len(removed)} paragraph(s) that give instructions to AI assistants "
+                            f'(possible prompt injection): "{_snippet(removed[0])}"',
+                        }
+                    )
                 for doc_id, content_hash in ids_in.items():
                     if doc_id not in kept_ids:
                         report.dropped[doc_id] = [content_hash, twins.get(doc_id, "")]
+                        if not twins.get(doc_id):
+                            report.warnings.append(
+                                {"doc_id": doc_id, "warning": "no usable text after cleaning, so it is not searchable"}
+                            )
             counts["dropped"] += before - len(docs)
 
         with stage_span(self.tracer, metrics, "chunk", len(docs)) as span:
@@ -599,7 +688,12 @@ class Pipeline:
             res = self.retrieve_detailed(query, k or g.max_contexts, mode, rerank, filters)
             with stage_span(self.tracer, None, "generate", len(res.results)):
                 ans = generate_answer(
-                    self.llm, query, res.results[: g.max_contexts], max_tokens=g.max_tokens, min_score=g.min_score
+                    self.llm,
+                    query,
+                    res.results[: g.max_contexts],
+                    max_tokens=g.max_tokens,
+                    min_score=g.min_score,
+                    require_citations=g.require_citations,
                 )
         ans.usage["usd"] = round(usd[0], 6)
         ans.usage["retrieval_ms"] = res.timings_ms

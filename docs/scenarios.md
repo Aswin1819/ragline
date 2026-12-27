@@ -18,7 +18,7 @@ checks each answer. The problems found are in [edge-cases.md](edge-cases.md).
 | # | Team | Corpus | Entry points used | Result |
 |---|---|---|---|---|
 | 1 | IT helpdesk | 8 policy pages (Markdown, HTML, one in Spanish, one with a prompt injection) | CLI, API, UI | 21/21 correct; injection never followed; after the fixes, no answer mentions the bait |
-| 2 | Legal | 4 contract PDFs, one of them a scan | CLI | 10/10 correct; the amendment wins over the original clause; the scan is now flagged |
+| 2 | Legal | 4 contract PDFs (one a scan) and a faxed PNG | CLI | 10/10 correct; the amendment wins over the original clause; the scan was flagged, and with Tesseract both scans are read and cited |
 | 3 | Fintech analyst | 6 public 10-K/10-Q filings, 4,983 chunks | CLI | 3/3 match the FinanceBench reference answers, including one refusal |
 | 4 | Platform engineer | the helpdesk and legal question sets | `ragline eval` | every chunker found every answer in the top 3, except one config that missed 1 of 18 |
 | 5 | Content owner | a copy of the helpdesk corpus | CLI | edit, delete and add are picked up; rollback and the mass-delete guard work |
@@ -97,12 +97,15 @@ to the clause it came from.
 - The liability cap is the amended one (24 months of fees, not 12), and the
   answer says the amendment replaced clause 11.1.
 - An answer that cites nothing is not shown as an answer.
-- A scanned NDA with no text layer is reported at ingest, not silently skipped,
-  and questions about it are refused.
+- A scanned NDA with no text layer is read with OCR when Tesseract is
+  installed; without it, the file is reported at ingest, not silently
+  skipped, and questions about it are refused.
 
 **The data.** [`examples/scenarios/legal/`](../examples/scenarios/legal/), built
-by `build_legal_pdfs.py`: three text PDFs (6 pages) and one image-only scan.
-10 questions: 2 conflicts, 6 answerable, 2 unanswerable.
+by `build_legal_pdfs.py`: three text PDFs (6 pages), one image-only scan and,
+from the follow-up pass, a faxed sub-processor notice saved as a skewed,
+speckled PNG. 11 questions: 2 conflicts, 6 answerable, 2 that need OCR, 1
+unanswerable.
 
 **How it ran.** CLI ingest and eval, `run_scenario.py` for the answers. The
 config turns on `generation.require_citations: true`.
@@ -117,6 +120,11 @@ config turns on `generation.require_citations: true`.
   answers stay right; the prompt now asks for this explicitly instead of
   leaving it to the model. With strict citations, an uncited draft becomes
   "I don't know", and the UI can still show the withheld draft for review.
+- Follow-up, with Tesseract 5.4 installed: the full ingest read both scans
+  (no warnings; 41 s including the model load), recall@5 stayed 1.000 with
+  the two OCR questions added, and real Claude answered both with a supported
+  citation to the scan: "three years from the date of disclosure [1]" and
+  "Brightmoor Analytics Ltd … from 5 March 2026 [1]".
 
 ```mermaid
 flowchart LR
@@ -253,10 +261,11 @@ stateDiagram-v2
 |---|---|---|
 | Helpdesk answers that mention or cite the injected vendor note | 4 of 21 (2 cite it) | 0 of 4 re-asked |
 | Helpdesk recall@5 reported by `ragline eval` | 0.857 | 1.000 (refusal questions no longer scored as misses) |
-| Scanned PDF at ingest | dropped, no warning | 2 warnings in CLI, API and UI |
+| Scanned PDF at ingest | dropped, no warning | 2 warnings in CLI, API and UI; with Tesseract, read and cited |
+| Faxed PNG at ingest | not read (decoded as text) | read by OCR and cited |
 | 126 MB log file in the folder | over 10 min, 2.7 GB RAM, whole run blocked | rejected at once with a clear error |
 | Two ingests on one index at the same time | both run; the last one wins | the second is refused with a clear error |
 | `claude` CLI timeout set to 4 s | returned after 30.2 s | returned after 6.4 s |
 | Corrupt file at ingest | retried 3 times (3.5 s wasted per file) | fails on the first try |
 | Real Claude answers read by a person | 31 (all correct) | 42 in total (all correct) |
-| Tests | 153 | 209 |
+| Tests | 153 | 209 after the first pass; 226 after the follow-up (plus 1 slow test that runs the real NLI model) |

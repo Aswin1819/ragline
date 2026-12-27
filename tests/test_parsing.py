@@ -127,8 +127,8 @@ def test_pdf_records_pages_needing_ocr(report_pdf: bytes) -> None:
 
 
 def test_pdf_ocr_unavailable_does_not_crash(report_pdf: bytes, monkeypatch) -> None:
-    def no_ocr(data: bytes, page_no: int) -> str:
-        raise pdf_module._OcrUnavailable("tesseract not installed")
+    def no_ocr(*_a: object) -> str:
+        raise pdf_module.OcrUnavailable("tesseract not installed")
 
     monkeypatch.setattr(pdf_module, "_ocr_page", no_ocr)
     doc = PdfParser(ocr=True).parse(raw(report_pdf, "r.pdf"))
@@ -136,7 +136,7 @@ def test_pdf_ocr_unavailable_does_not_crash(report_pdf: bytes, monkeypatch) -> N
 
 
 def test_pdf_uses_ocr_text_when_available(report_pdf: bytes, monkeypatch) -> None:
-    monkeypatch.setattr(pdf_module, "_ocr_page", lambda data, page_no: "Scanned appendix text.")
+    monkeypatch.setattr(pdf_module, "_ocr_page", lambda *_a: "Scanned appendix text.")
     doc = PdfParser(ocr=True).parse(raw(report_pdf, "r.pdf"))
     assert doc.metadata["ocr_pages"] == [3]
     assert "ocr_needed_pages" not in doc.metadata

@@ -6,5 +6,6 @@
 {"query": "What service credit applies if availability drops below target?", "relevant": ["msa-coriander-2024.pdf"], "expect": "5 percent per 0.1 percent below 99.9, max 30 percent", "kind": "answerable"}
 {"query": "Which law governs the Coriander agreement?", "relevant": ["msa-coriander-2024.pdf"], "expect": "England and Wales", "kind": "answerable"}
 {"query": "How long do confidentiality obligations last after the MSA ends?", "relevant": ["msa-coriander-2024.pdf"], "expect": "five years", "kind": "answerable"}
-{"query": "How long does the Pinecrest NDA keep information confidential?", "relevant": [], "expect": "the NDA is a scan with no text: must refuse and the ingest must flag the file", "kind": "unanswerable"}
+{"query": "How long does the Pinecrest NDA keep information confidential?", "relevant": ["nda-pinecrest-2023-scan.pdf"], "expect": "three years from the date of disclosure (read by OCR from the scan; without Tesseract: refuse, and the ingest flags the file)", "kind": "ocr"}
+{"query": "Which new sub-processor is Coriander adding in 2026?", "relevant": ["subprocessor-notice-2026-fax.png"], "expect": "Brightmoor Analytics Ltd, Glasgow, from 5 March 2026, data stays in the UK (read by OCR from the faxed PNG)", "kind": "ocr"}
 {"query": "What is the liability cap in our contract with Pinecrest Robotics?", "relevant": [], "expect": "not in the corpus: must refuse", "kind": "unanswerable"}

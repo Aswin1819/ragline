@@ -7,8 +7,11 @@ state_dir: ../../.ragline/scenarios/legal
 sources:
   - type: local
     path: legal
-    glob: "*.pdf"
-parser: {type: auto}
+    glob: "*"
+# Scans (the NDA PDF, the faxed PNG) are read with Tesseract when it is installed;
+# otherwise the ingest warns that they were not OCR'd. Set RAGLINE_TESSERACT or
+# tesseract_cmd here if Tesseract is not on PATH.
+parser: {type: auto, ocr: true, ocr_lang: eng}
 # one page per chunk, so every citation names a single page; each chunk starts with the file name
 chunker: {type: structure, max_chars: 1200, min_chars: 150, context: "{name}", page_breaks: true}
 embedder: {type: sentence-transformers, model: sentence-transformers/all-MiniLM-L6-v2}

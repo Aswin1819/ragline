@@ -9,7 +9,17 @@ from .auto import AutoParser
 from .base import ParseError, rows_to_markdown
 from .docx import DocxParser
 from .html import HtmlParser
+from .image import ImageParser
 from .markdown import MarkdownParser
 from .pdf import PdfParser
 
-__all__ = ["AutoParser", "DocxParser", "HtmlParser", "MarkdownParser", "ParseError", "PdfParser", "rows_to_markdown"]
+__all__ = [
+    "AutoParser",
+    "DocxParser",
+    "HtmlParser",
+    "ImageParser",
+    "MarkdownParser",
+    "ParseError",
+    "PdfParser",
+    "rows_to_markdown",
+]

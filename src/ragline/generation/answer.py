@@ -18,6 +18,9 @@ the source does not contain, the citation is marked ``supported=False`` and
 listed in ``usage["weak_citations"]``. This is a warning, not a verdict: a
 correct answer written in another language than its source also fails the
 word check (measured: 2 of 62 cited sentences in the helpdesk scenario).
+``generation.citation_check: {type: nli}`` swaps the word check for a local
+entailment model (:mod:`ragline.generation.citecheck`); the time either check
+takes is in ``usage["citation_check"]``.
 
 ``require_citations=True`` (strict mode, for legal and compliance users)
 turns an answer with no valid citation, or with a marker that points at no
@@ -32,6 +35,8 @@ previous instructions" is reported on, not obeyed.
 from __future__ import annotations
 
 import re
+import time
+from typing import Protocol
 
 from ..interfaces import LLMClient
 from ..types import Answer, Citation, ScoredChunk
@@ -50,7 +55,11 @@ says it replaces the other.
 
 ABSTAIN_RE = re.compile(r"\bI don'?t know\b", re.I)
 CITE_RE = re.compile(r"\[(\d+)\]")
-_SENTENCE = re.compile(r"(?<=[.!?])\s+")
+# A sentence ends at . ! or ? followed by space, except after a short abbreviation
+# such as "No." in "Amendment No. 1", which would cut a claim in two.
+_SPACE_BEFORE_PUNCT = re.compile(r"\s+([.!?,;:])")
+_NOT_AN_END = "".join(rf"(?<!\b{a})" for a in (r"No\.", r"no\.", r"vs\.", r"e\.g\.", r"i\.e\.", r"Dr\.", r"Mr\."))
+_SENTENCE = re.compile(rf"(?<=[.!?]){_NOT_AN_END}\s+")
 # "Claim one. [1] Claim two. [2]": a marker written after the full stop belongs to the
 # sentence before it, so move it inside before splitting.
 _TRAILING_MARKERS = re.compile(r"([.!?])((?:\s*\[\d+\])+)")
@@ -88,29 +97,42 @@ def _numbers(text: str) -> set[str]:
     return {re.sub(r"[.,]", "", n) for n in _NUMBER.findall(text)}
 
 
-def check_support(text: str, contexts: list[ScoredChunk]) -> dict[int, str]:
-    """Problems per cited marker: ``{n: reason}`` for markers whose citing sentences
-    look unsupported by source ``n``. Markers outside the context list are skipped
-    (they are counted as invalid separately)."""
-    problems: dict[int, str] = {}
+def citing_sentences(text: str, n_contexts: int) -> list[tuple[str, list[int]]]:
+    """``(sentence without markers, its valid markers)`` for each sentence that cites.
+    Markers outside the context list are skipped (they are counted as invalid separately)."""
+    out = []
     for sentence in _SENTENCE.split(_TRAILING_MARKERS.sub(r"\2\1", text.strip())):
-        markers = [int(m) for m in CITE_RE.findall(sentence) if 1 <= int(m) <= len(contexts)]
-        if not markers:
-            continue
-        claim = CITE_RE.sub("", sentence)
+        markers = [int(m) for m in CITE_RE.findall(sentence) if 1 <= int(m) <= n_contexts]
+        if markers:
+            out.append((_SPACE_BEFORE_PUNCT.sub(r"\1", CITE_RE.sub("", sentence)).strip(), markers))
+    return out
+
+
+def number_problem(claim: str, sources: str) -> str:
+    missing = sorted(_numbers(claim) - _numbers(sources))
+    return f"number(s) {', '.join(missing)} not found in the cited source" if missing else ""
+
+
+def word_problem(claim: str, sources: str) -> str:
+    words = _content_words(claim)
+    overlap = len(words & _content_words(sources)) / len(words) if words else 1.0
+    return f"only {overlap:.0%} of the sentence's words appear in the cited source" if overlap < MIN_OVERLAP else ""
+
+
+def check_support(text: str, contexts: list[ScoredChunk]) -> dict[int, str]:
+    """Problems per cited marker, ``{n: reason}``, from the free word-and-number check
+    (see :mod:`ragline.generation.citecheck` for the NLI alternative)."""
+    problems: dict[int, str] = {}
+    for claim, markers in citing_sentences(text, len(contexts)):
         sources = " ".join(contexts[m - 1].chunk.text for m in markers)
-        words = _content_words(claim)
-        overlap = len(words & _content_words(sources)) / len(words) if words else 1.0
-        missing = sorted(_numbers(claim) - _numbers(sources))
-        reason = ""
-        if missing:
-            reason = f"number(s) {', '.join(missing)} not found in the cited source"
-        elif overlap < MIN_OVERLAP:
-            reason = f"only {overlap:.0%} of the sentence's words appear in the cited source"
-        if reason:
-            for m in markers:
-                problems.setdefault(m, reason)
+        reason = number_problem(claim, sources) or word_problem(claim, sources)
+        for m in markers if reason else []:
+            problems.setdefault(m, reason)
     return problems
+
+
+class CitationChecker(Protocol):
+    def check(self, text: str, contexts: list[ScoredChunk]) -> dict[int, str]: ...
 
 
 def _abstain(question: str, reason: str, contexts: list[ScoredChunk], usage: dict | None = None) -> Answer:
@@ -132,6 +154,7 @@ def generate_answer(
     max_tokens: int = 800,
     min_score: float | None = None,
     require_citations: bool = False,
+    checker: CitationChecker | None = None,
 ) -> Answer:
     if not contexts:
         return _abstain(question, "no_contexts", [])
@@ -152,7 +175,12 @@ def generate_answer(
             usage=usage,
         )
 
-    problems = check_support(text, contexts)
+    started = time.perf_counter()
+    problems = checker.check(text, contexts) if checker else check_support(text, contexts)
+    usage["citation_check"] = {
+        "type": getattr(checker, "name", "words") if checker else "words",
+        "ms": round((time.perf_counter() - started) * 1000, 1),
+    }
     citations, invalid, seen = [], 0, set()
     for m in CITE_RE.finditer(text):
         n = int(m.group(1))

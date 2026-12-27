@@ -89,6 +89,56 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 LLM_PROVIDER=anthropic ragline answer "What does the else clause on a loop do?" -c examples/quickstart.yaml
 ```
 
+### Switching to the API transport (faster answers)
+
+The Claude Code path starts a new `claude` process for every answer. In the scenario runs that
+took 6 to 50 seconds per answer, most of it process start-up, so it suits development, not a
+service. For production, use the Messages API directly. Nothing in the YAML changes
+(`llm: {type: claude, model: ...}` works with both):
+
+1. Get credentials: `ant auth login` (browser sign-in, no key to handle), or create an API key in
+   the Claude Console and set it **in the environment only**, never in a config file or in git:
+   `export ANTHROPIC_API_KEY=...` (PowerShell: `$env:ANTHROPIC_API_KEY = "..."`).
+2. Install the client: `pip install -e ".[claude]"`.
+3. Pick the transport: `export LLM_PROVIDER=anthropic`. With `ANTHROPIC_API_KEY` set and
+   `LLM_PROVIDER` unset, Ragline already picks the API.
+4. Check it: `ragline answer "..." -c your.yaml --json` shows `"model": "claude-sonnet-5-6"`
+   (the Claude Code path shows `claude-code:claude-sonnet-5-6`) and the time per answer.
+
+`ragline serve` and the Docker image read the same variables, so the API and UI switch too.
+API answers are billed to the key's organisation; the `usd` field in each answer shows the cost.
+
+### Citation checks
+
+Every answer's citations are checked against their sources, and a doubtful one is flagged
+(`supported: false`, shown as "check this citation" in the UI). The default `words` check is free.
+`citation_check: {type: nli}` uses a local entailment model instead (`pip install -e ".[local]"`,
+283 MB download, about 0.5 s of CPU per cited sentence). Measured on 183 hand-labelled pairs:
+
+| Check | Finds wrong citations | Flags correct ones by mistake | Time per sentence |
+|---|---|---|---|
+| `words` (default) | 93% | 3 of 73 | 0.1 ms |
+| `nli` | 100% | 18 of 73 | ~0.5 s |
+
+Reproduce with `python examples/scenarios/measure_citation_check.py`. Details: DECISIONS D21.
+
+### OCR for scanned files
+
+Scanned PDF pages (no text layer) and images (`.png`, `.jpg`, `.tif`, `.bmp`, `.gif`, `.webp`)
+are read with [Tesseract](https://github.com/tesseract-ocr/tesseract):
+
+```bash
+pip install -e ".[ocr]"          # pytesseract; PDF pages are rendered with pypdfium2 (no Poppler)
+# then install the Tesseract program: apt install tesseract-ocr | brew install tesseract |
+# Windows: the UB Mannheim installer (lands in C:\Program Files\Tesseract-OCR, found automatically)
+```
+
+Ragline looks for Tesseract in this order: `parser: {type: auto, tesseract_cmd: ...}` in the
+config, the `RAGLINE_TESSERACT` environment variable, `tesseract` on `PATH`, then the default
+Windows install folder. Set `ocr_lang` (for example `eng+deu`) for other languages. When OCR
+cannot run, nothing fails: the ingest warns "N of M pages have no text layer ... were not
+OCR'd", with the reason, and the file stays out of the index until you fix it.
+
 ### With Postgres + pgvector
 
 ```bash
@@ -131,7 +181,8 @@ embedder:  {type: sentence-transformers}                 # | openai-compatible |
 store:     {type: pgvector}                              # | local
 retrieval: {mode: hybrid, k: 10, filters: {lang: en}}    # dense | bm25 | hybrid
 rerank:    {enabled: true, type: cross-encoder}
-generation: {llm: {type: claude, model: claude-sonnet-5-6}, min_score: -2.0, require_citations: false}
+generation: {llm: {type: claude, model: claude-sonnet-5-6}, min_score: -2.0, require_citations: false,
+             citation_check: {type: words}}            # | nli: local entailment model, see below
 runtime:   {batch_size: 64, concurrency: 4, max_retries: 3, max_doc_mb: 50, trace: file}
 ```
 

@@ -72,6 +72,9 @@ class GenerationConfig(_Strict):
     # an answer with no valid [n] citation, or with a marker that points at no source,
     # becomes an abstention instead of being shown.
     require_citations: bool = False
+    # How citations are checked against their sources: "words" (free, the default) or
+    # "nli" (a local entailment model; see ragline.generation.citecheck and DECISIONS D21).
+    citation_check: Component = Field(default_factory=lambda: Component(type="words"))
 
 
 class RuntimeConfig(_Strict):

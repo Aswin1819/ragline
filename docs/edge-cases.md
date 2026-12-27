@@ -4,11 +4,14 @@ Every case below was run against Ragline through its real entry points (CLI,
 API or UI) during the scenario pass in December 2026. The scenarios are in
 [scenarios.md](scenarios.md). "Before" is what the released code did. "Fix or
 decision" says what changed. Each fix has a regression test in
-[`tests/test_scenarios.py`](../tests/test_scenarios.py), named after the
-problem.
+[`tests/test_scenarios.py`](../tests/test_scenarios.py) (OCR in
+[`tests/test_ocr.py`](../tests/test_ocr.py), citation checks in
+[`tests/test_citecheck.py`](../tests/test_citecheck.py)), named after the
+problem. The rows marked "follow-up" were deferred in the first pass and done
+in a second one, with Tesseract installed.
 
 Result key: **ok**: already right. **fixed**: was wrong and is now fixed.
-**decided**: a deliberate limit, recorded in [DECISIONS.md](../DECISIONS.md) (D14-D19).
+**decided**: a deliberate limit, recorded in [DECISIONS.md](../DECISIONS.md) (D14-D21).
 
 ## Files
 
@@ -19,6 +22,11 @@ Result key: **ok**: already right. **fixed**: was wrong and is now fixed.
 | DOCX that is not a zip | same | `not a readable .docx file` | same | ok |
 | Scanned PDF, no text layer (legal NDA) | ingest says the file is not searchable | dropped with status `done`, no error, no warning | Ingest warnings in CLI, API and UI: "1 of 1 pages have no text layer… not OCR'd" and "no usable text… not searchable". Test: `test_scanned_pdf_is_reported_not_silently_dropped` | fixed |
 | Real filing with image-only pages (Boeing 10-K pages 58, 60) | say which pages were skipped | skipped silently | same warning, with page numbers | fixed |
+| Scanned NDA with Tesseract installed (follow-up) | text read, answer cited from the scan | only the warning (no OCR on this machine) | Tesseract 5.4 reads the page in 2.3 s; pages render with pypdfium2, so Poppler is not needed. Real Claude: "three years from the date of disclosure [1]", citation supported. D20. Tests: `test_real_ocr_reads_a_scanned_pdf_and_an_image` (skipped without Tesseract), `test_pdf_uses_ocr_text_when_available` (stub) | fixed |
+| Faxed notice saved as a PNG, skewed and speckled (follow-up) | indexed like a PDF scan | images were not read at all (unknown type, decoded as text) | New `image` parser (PNG, JPEG, TIFF, BMP, GIF, WebP; each TIFF frame is a page), picked by extension or magic bytes. Real Claude named the new sub-processor from the fax, citation supported. Tests: `test_images_are_detected_by_extension_and_magic_bytes`, `test_image_ocr_uses_each_tiff_frame_as_a_page` | fixed |
+| Tesseract installed but not on PATH (the Windows installer default) | found without extra setup | not found | Looked up in `tesseract_cmd`, then `RAGLINE_TESSERACT`, then `PATH`, then `C:\Program Files\Tesseract-OCR`. Test: `test_tesseract_is_found_from_setting_then_env_then_path_then_windows_default` | fixed |
+| Tesseract missing or a wrong `tesseract_cmd` | the run continues; the warning says why | warning without a reason | The warning now ends with the reason, such as "Tesseract is not installed or not found". Tests: `test_a_wrong_tesseract_path_is_a_clear_warning_not_a_crash`, `test_image_without_ocr_is_flagged_with_the_reason` | fixed |
+| A damaged image | that file fails alone | (new parser) | `ParseError: unreadable image`. Test: `test_a_broken_image_fails_alone_with_a_parse_error` | fixed |
 | Huge file (126 MB log) | rejected quickly; other files still indexed | ran over 10 min, 2,500 CPU-seconds, 2.7 GB RAM, and held up the whole run | `runtime.max_doc_mb` (default 50): the file fails at once with "126 MB is over the 50 MB limit… split the file or raise the limit". Test: `test_oversized_file_fails_alone_and_quickly` | fixed |
 | Exact duplicate (`policy.md` and `policy (copy).md`) | keep the original name, which is what gets cited | kept `(copy)` because a space sorts before a dot | Among identical files, names with "copy", "(1)", ".bak" and similar lose; then the shorter name wins. Test: `test_exact_duplicate_keeps_the_plainer_file_name` | fixed |
 | UTF-8 file with one stray Windows-1252 byte (a curly quote pasted from Word) | accents kept, the quote repaired | (new decoder) | A first version re-read the whole file as Windows-1252 ("Café" became "CafÃ©"); now stray bytes are repaired in place. Test: `test_utf8_file_with_one_stray_windows_byte_keeps_its_accents` | fixed |
@@ -47,7 +55,9 @@ Result key: **ok**: already right. **fixed**: was wrong and is now fixed.
 | Answer with no citations at all | not passed off as a grounded answer | returned as a normal answer (only `usage.uncited` was set) | `generation.require_citations: true` (on in the legal config) turns it into "I don't know" and keeps the draft for review. Off by default. D15. Test: `test_strict_mode_withholds_uncited_or_broken_answers` | fixed |
 | Citation written after the full stop ("Claim. [1] Next claim. [2]") | each marker checked against its own sentence | (new check) | Markers after the full stop are moved back before splitting; numbers compare without separators ("1,500" = "1.500"). Tests: `test_marker_after_the_full_stop_is_checked_against_its_own_sentence`, `test_numbers_match_across_thousands_separators` | fixed |
 | Citation marker that points at no source ("[9]" with 5 sources) | dropped; withheld in strict mode | marker dropped, sentence kept | strict mode withholds the answer | fixed |
-| Correct English answer citing a Spanish source | not flagged | (new check) | The word check can't see across languages, so it may flag this (2 of 62 real cited sentences). It is a warning, never a refusal. D15. | decided |
+| Correct English answer citing a Spanish source | not flagged | (new check) | The word check can't see across languages, so it may flag this (2 of 62 real cited sentences). It is a warning, never a refusal. D15. With `citation_check: {type: nli}` both are accepted. | decided |
+| "Amendment No. 1" inside a cited sentence (follow-up) | checked as one sentence | split after "No.", so "1 (effective 1 July 2025)…" was checked alone | Sentences no longer end after short abbreviations (No., vs., e.g., i.e., Dr., Mr.). Test: `test_abbreviations_do_not_split_a_cited_sentence` | fixed |
+| Citation check that understands meaning (follow-up) | catch wrong sources that share words; accept paraphrase and other languages | words only: 61 of 68 wrong sources caught, 3 of 73 false alarms | Optional `generation.citation_check: {type: nli}`, a local entailment model on CPU. Measured on 183 labelled pairs: precision 0.86, recall 1.00 (all 68 wrong sources), but 18 of 73 false alarms and about 0.5 s per cited sentence. Words stays the default (precision 0.97, recall 0.93). D21. Tests: `tests/test_citecheck.py` | decided |
 
 ## The LLM call
 
@@ -96,6 +106,4 @@ Result key: **ok**: already right. **fixed**: was wrong and is now fixed.
 
 | Item | Why |
 |---|---|
-| OCR for scanned files | Tesseract is not installed on the test machine. The OCR extra exists and is unit-tested with a stub; the new warnings say when it is needed. |
-| Latency of answers through the `claude` CLI (6-50 s, once 114 s) | This is the local Claude Code transport, not Ragline. Production uses the API transport. |
-| Citation check that understands meaning (an NLI model or an LLM judge) | Costs a model call per answer. The word-and-number check catches the clear cases for free. |
+| Latency of answers through the `claude` CLI (6-50 s, once 114 s) | This is the local Claude Code transport, not Ragline. Production uses the API transport, which needs an API key that this machine does not have yet. The README section "Switching to the API transport" gives the steps (`ANTHROPIC_API_KEY` or `ant auth login`, then `LLM_PROVIDER=anthropic`); no code change is needed. |

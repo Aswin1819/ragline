@@ -267,3 +267,71 @@ mostly on English, and every benchmark here is English.
 |---|---|---|---|---|
 | **Keep MiniLM; document how to switch `embedder.model` for multilingual corpora (chosen)** | measured (chapter 8 of the guide) | weak beyond a few pages | small, fast on CPU | 4 |
 | Switch the default to a multilingual model | unmeasured | better | slower, larger | 2 |
+
+## D20. OCR with Tesseract, pages rendered by pypdfium2, found without PATH
+
+The legal scenario's scanned NDA and a faxed notice (PNG) had no text layer.
+Tesseract 5.4 reads both correctly (the NDA in 2.3 s on CPU), and real Claude
+then answered from them with supported citations. Three choices were made:
+
+| Option | Install burden | Works on a stock Windows install | Score |
+|---|---|---|---|
+| **Render PDF pages with pypdfium2 (already installed with pdfplumber) and OCR with pytesseract (chosen)** | one pip package plus the Tesseract program | yes | 5 |
+| pdf2image + Poppler (the previous extra) | Poppler binaries on PATH as well | no: Poppler is rarely installed | 2 |
+| A cloud OCR API | an account and credentials | needs network and a key | 1 |
+
+Tesseract is looked up in the parser's `tesseract_cmd`, then
+`RAGLINE_TESSERACT`, then `PATH`, then the default Windows folder, because the
+Windows installer does not add itself to `PATH`. Images (PNG, JPEG, TIFF and
+others) go through the same OCR; every TIFF frame is one page. When OCR cannot
+run, the file is not an error: the ingest warning names the pages and the
+reason (for example "Tesseract is not installed or not found"), so a missing
+program is visible but never stops a run.
+
+## D21. Citation check by meaning (NLI): optional, words stays the default
+
+The word-and-number check (D15) cannot read across languages or tell a
+paraphrase from a wrong source that shares words. An optional check,
+`generation.citation_check: {type: nli}`, runs a small local entailment model
+(`cross-encoder/nli-deberta-v3-xsmall`, 283 MB, CPU) on each cited sentence.
+
+**How it was measured.** 183 claim/source pairs, labelled by hand and kept in
+`examples/scenarios/citation-check-pairs.jsonl`: all 73 cited sentences from the
+real Claude answers in the helpdesk, legal and fintech scenarios (supported),
+the same sentences with one number changed (42, unsupported), and the same
+sentences paired with the closest chunk from a different document (68,
+unsupported; for example the 2025 travel policy for a 2026 claim, or another
+company's 10-Q). "Positive" means the check flags the citation as weak.
+`python examples/scenarios/measure_citation_check.py` reproduces the table.
+
+| Check | Precision | Recall | False alarms on real citations | Wrong sources caught | Time per cited sentence |
+|---|---|---|---|---|---|
+| **words (default)** | **0.97** | **0.93** | **3 / 73** | 61 / 68 | **0.1 ms** |
+| NLI, whole chunk as premise, 0.5 | 0.75 | 1.00 | 36 / 73 | 68 / 68 | 92 ms |
+| NLI, windows of 1-3 sentences, 0.3 (shipped) | 0.86 | 1.00 | 18 / 73 | 68 / 68 | 513 ms (p95 2.2 s) |
+| NLI, windows, 0.5 | 0.84 | 1.00 | 21 / 73 | 68 / 68 | 503 ms |
+| NLI, windows, 0.7 | 0.83 | 1.00 | 23 / 73 | 68 / 68 | 481 ms |
+
+Two findings shaped the shipped version. NLI models are trained on short
+premises, so a whole chunk scores "neutral" even when it states the claim
+(0.02 for a correct password-policy citation); scoring every window of 1 to 3
+sentences and keeping the best halved the false alarms. And the exact number
+check stays in front of the model: without it, NLI missed 3 to 6 of the 42
+changed numbers.
+
+NLI wins where words fails: it caught all 7 wrong sources the word check
+missed, and accepted the two correct English sentences citing the Spanish
+page. But it raised 18 false alarms, mostly legal sentences that resolve a
+defined term ("Larkspur Freight (the Customer) pays…") or join two clauses.
+
+| Option | Precision | Recall | Cost per answer | Score |
+|---|---|---|---|---|
+| **Words by default; NLI opt-in for review-heavy teams that prefer catching every wrong source over fewer flags (chosen)** | 0.97 | 0.93 | none | 4 |
+| NLI by default | 0.86 | 1.00 | ~1.5 s CPU, 283 MB model | 2 |
+| Both, flag only when both agree | not better: words' misses are exactly where NLI is needed | | | 2 |
+| An LLM judge per answer | not measured | | an API call per answer | 2 |
+
+A larger NLI model (deberta-v3-base) would likely cut the false alarms, but at
+4 times the size and time. It is a config change (`model:`), measured with the
+same script. The download here ran at under 1 MB/s, so only the xsmall model
+was measured.

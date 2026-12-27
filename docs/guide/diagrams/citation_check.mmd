@@ -1,0 +1,10 @@
+flowchart TB
+  A["Claude's answer,<br/>split into sentences<br/>with their [n]"] --> N{"Numbers all in<br/>the cited source?"}
+  N -- no --> X["Weak citation<br/>(UI: check this)"]
+  N -- yes --> K{"citation_check"}
+  K -- "words<br/>(default)" --> W["30% of the words<br/>are in the source?"]
+  K -- "nli<br/>(optional)" --> E["Local model: the<br/>source entails it?"]
+  W --> D{"Pass?"}
+  E --> D
+  D -- yes --> OK["Supported"]
+  D -- no --> X

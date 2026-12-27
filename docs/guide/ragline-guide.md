@@ -86,7 +86,7 @@ Two choices matter most:
 - **Tables become Markdown tables.** Naive PDF text extraction turns a table into a stream of numbers with no structure. An LLM or a reranker can read `| Revenue | 2023 | 2022 |`; it cannot read word soup. Ragline uses pdfplumber to find tables, writes them as Markdown, and removes their area from the page text so they are not duplicated.
 - **Page chrome is dropped.** Navigation bars, sidebars and footers repeat on every page of a site. If they are indexed, they match every query. The HTML parser drops semantic chrome (`nav`, `footer`) and the class names used by Sphinx, MkDocs and Docusaurus. This was found by using the inspection UI on the Python docs: every first chunk was a navigation list until the fix.
 
-Pages with no text trigger an OCR fallback if Tesseract is installed. If it is not, the parser records which pages need OCR and moves on.
+Pages with no text, and image files (PNG, JPEG, TIFF and others), are read with Tesseract OCR if it is installed (section 9.7). If it is not, the parser records which pages need OCR, and the ingest warns with the reason.
 
 ### 3.3 Cleaning: normalise, guard and deduplicate
 
@@ -426,7 +426,8 @@ Each row is something that can go wrong in real use, what Ragline did before, an
 
 | What happened | Before | Now |
 |---|---|---|
-| A scanned PDF (no text) | Skipped. The run said "done" and nothing else. | A warning names the file and its pages, and says OCR is needed. |
+| A scanned PDF (no text) | Skipped. The run said "done" and nothing else. | Read with OCR when Tesseract is installed; otherwise a warning names the file, its pages and the reason. |
+| A faxed notice saved as a PNG | Not read at all. | Read with OCR and cited (9.7). |
 | A 126 MB log file in the folder | Ran over 10 minutes, used 2.7 GB of memory, held up everything else. | Rejected at once ("over the 50 MB limit"). The rest is indexed. |
 | An empty or damaged file | A clear error, but retried 3 times first. | A clear error at once. |
 | `policy.md` and `policy (copy).md` | Kept the copy, so answers cited "(copy)". | Keeps `policy.md`. |
@@ -442,7 +443,51 @@ Each row is something that can go wrong in real use, what Ragline did before, an
 | Two documents that disagree | The newer one won. | Unchanged, and the prompt now asks for it explicitly. |
 | A question in Spanish, or in English about a Spanish page | Correct. | Unchanged. |
 
-**What is left.** OCR needs Tesseract, which this machine doesn't have. The citation check compares words, so an English answer from a Spanish page can be flagged by mistake; it is a warning, never a refusal. The ingest lock protects one machine, not two machines sharing a network folder.
+**What is left.** The ingest lock protects one machine, not two machines sharing a network folder. OCR and the citation check by meaning were left open in the first pass and are done in 9.7.
+
+### 9.7 Follow-up: scanned files, citations by meaning, faster answers
+
+Three items were deferred after the first pass. This is what was done with each.
+
+#### Scanned files are now read (OCR)
+
+Tesseract, a free OCR program, is now installed. Ragline uses it for PDF pages with no text layer and for images such as a faxed notice saved as a PNG.
+
+![Figure 12 - OCR at ingest: text pages are read directly, scans go through Tesseract, and a missing Tesseract is a warning, not a failure.](img/ocr_flow.svg)
+
+- **Finding the program.** The Windows installer does not add Tesseract to `PATH`, so Ragline looks in four places, in order: the `tesseract_cmd` setting, the `RAGLINE_TESSERACT` variable, `PATH`, and `C:\Program Files\Tesseract-OCR`.
+- **No Poppler.** PDF pages are drawn at 300 dpi with pypdfium2, which pdfplumber already installs. The old extra needed Poppler too, and Poppler is rarely installed.
+- **What happened.** The scanned NDA was read in 2.3 s. A skewed, speckled fax PNG was read correctly too. Real Claude answered both questions with a supported citation to the scan. Retrieval recall stayed 1.000.
+- **Without Tesseract.** Nothing fails. The ingest warns which pages were not read and why, as in 9.2.
+
+#### Faster answers: switch to the API (needs a key)
+
+The local `claude` CLI takes 6 to 50 seconds per answer, mostly start-up time. Production should call the Messages API instead, and the YAML stays the same:
+
+1. Sign in with `ant auth login`, or set `ANTHROPIC_API_KEY` in the environment. Never put the key in a config file or in git.
+2. Set `LLM_PROVIDER=anthropic`.
+3. Check: the answer's `model` field reads `claude-sonnet-5-6`, not `claude-code:...`.
+
+This was not measured here, because the machine has no API key yet.
+
+#### Checking citations by meaning (optional)
+
+The default check compares words and numbers, which is free and instant. The new option, `citation_check: {type: nli}`, asks a small local model a different question: does the cited text *say* this sentence? This kind of model is called NLI (natural-language inference).
+
+![Figure 13 - Citation check: the exact number check runs first, then either the word check (default) or the NLI model.](img/citation_check.svg)
+
+To score it fairly, every cited sentence from the real answers was paired with its source and labelled by hand (73 supported). Then two kinds of wrong pairs were added: the same sentence with a number changed (42), and the same sentence with a similar page from a different document (68).
+
+| | Words (default) | NLI (optional) |
+|---|---|---|
+| Wrong citations it finds | 93% | 100% |
+| Correct citations it flags by mistake | 3 of 73 | 18 of 73 |
+| Time per cited sentence | 0.1 ms | about 0.5 s |
+| Extra download | none | 283 MB |
+
+**Lesson.** At first the model flagged half of the correct citations. NLI models are trained on one or two sentences, and a whole chunk confused them (0.02 for a correct password citation). Reading the source in windows of 1 to 3 sentences fixed most of that. The rest are legal sentences that rename a party ("Larkspur Freight (the Customer)"), which this small model can't follow.
+
+**Decision.** Keep words as the default. Turn NLI on where catching every wrong source matters more than extra flags, for example an audit queue a person reviews.
 
 ## 10. What is stubbed or unverified, and why
 
@@ -452,7 +497,9 @@ Each row is something that can go wrong in real use, what Ragline did before, an
 | pgvector store | Implemented and covered by tests that run in CI against `pgvector/pgvector`. Run locally once, inside `docker compose` (next row); the pgvector tests themselves are not run locally. | No pgvector build for the local Postgres. The local store is the verified no-Docker path. |
 | `docker compose up` | **Verified** on 25 Dec 2026 with the image built locally: all three services report healthy under `--wait` (17 s). Through the API: ingest of the 3 tutorial pages (113 chunks, 20.6 s), an unchanged re-ingest (0 re-embedded, 2.0 s), hybrid+rerank retrieval, a dense/BM25/hybrid comparison and a cited answer. The UI on 3107 showed the same index, an answer with its citation and score columns, and the benchmark charts. Answers in the container used the fake LLM: the image has no `claude` CLI and there is no API key. | A 13.7 GB machine shared by several projects; the run used memory caps (db 384 MB, api 2 GB, ui 256 MB) and the API peaked at about 620 MB. |
 | S3 connector | Tested with a fake client only. | No bucket or credentials. |
-| OCR fallback | Tested with a stubbed OCR function. | Tesseract is not installed. |
+| OCR | **Run live** with Tesseract 5.4: a scanned PDF and a faxed PNG were read and cited by real Claude (9.7). The real-OCR tests skip on machines without Tesseract. | |
+| Citation check by meaning (NLI) | **Measured** on 183 hand-labelled pairs with `nli-deberta-v3-xsmall` on CPU (9.7, DECISIONS D21). Only the smallest model was tried. | Model downloads ran at under 1 MB/s. |
+| Anthropic API transport | Unit-tested only; the README gives the switch. | No API key on this machine yet. |
 | CI workflow | Written; its runs on GitHub are not recorded in this guide. | The repository was published after this guide's measurements. |
 | Real-world scenarios (chapter 9) | **Run live**: 42 answers from real Claude, all read by a person; ingest, eval, API and UI on this machine. | The teams, contracts and policies are invented; the filings are real. |
 | FiQA | Subsampled: 300 queries over 15,000 documents. | A CPU run over all 57,638 documents per chunker takes hours. Subsampling makes absolute scores higher than the published full-corpus numbers. |

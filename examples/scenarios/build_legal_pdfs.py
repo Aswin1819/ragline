@@ -8,6 +8,8 @@
   layer and real page numbers, like contracts exported from a document system.
 * One image-only PDF (a "scanned" NDA) is drawn with Pillow: no text layer, the
   way a signed paper contract arrives after a scanner.
+* One PNG (a faxed sub-processor notice), slightly skewed and speckled like a
+  real fax, so OCR has to work on an imperfect image.
 
 Every party, clause and number here is invented for testing.
 """
@@ -110,6 +112,17 @@ Dated 14 March 2023
 
 Signed for both parties (signatures on file).""".splitlines()
 
+FAX_LINES = """CORIANDER CLOUD LTD - NOTICE TO CUSTOMERS
+Fax to: Larkspur Freight Ltd, legal department
+Date: 3 February 2026
+
+Notice of a new sub-processor under the Data Processing Addendum.
+From 5 March 2026 Coriander Cloud will add Brightmoor Analytics Ltd
+(Glasgow, United Kingdom) as a sub-processor for route analytics.
+Customer Data processed by Brightmoor stays in the United Kingdom.
+
+Objections must reach us by 3 March 2026.""".splitlines()
+
 
 def html_doc(title: str, body: str) -> str:
     return f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>{title}</title><style>{CSS}</style></head><body>{body}</body></html>"
@@ -162,7 +175,32 @@ def build_scanned_pdf() -> None:
     print("wrote nda-pinecrest-2023-scan.pdf")
 
 
+def build_fax_png() -> None:
+    import random
+
+    from PIL import Image, ImageDraw, ImageFont
+
+    img = Image.new("L", (1700, 1100), 255)
+    draw = ImageDraw.Draw(img)
+    try:
+        font = ImageFont.truetype("DejaVuSans.ttf", 34)
+    except OSError:
+        font = ImageFont.load_default(size=34)
+    y = 110
+    for line in FAX_LINES:
+        draw.text((110, y), line, fill=30, font=font)
+        y += 62
+    rng = random.Random(7)  # fixed seed: the file is the same on every rebuild
+    for _ in range(2500):
+        x, yy = rng.randrange(img.width), rng.randrange(img.height)
+        draw.point((x, yy), fill=rng.randrange(60, 200))
+    img = img.rotate(0.7, fillcolor=255, resample=Image.Resampling.BICUBIC)
+    img.save(OUT / "subprocessor-notice-2026-fax.png", optimize=True)
+    print("wrote subprocessor-notice-2026-fax.png")
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     build_text_pdfs()
     build_scanned_pdf()
+    build_fax_png()

@@ -14,6 +14,7 @@ from ..interfaces import Parser
 from ..registry import register
 from ..types import Block, ParsedDocument, RawDocument
 from .base import ParseError, make_document, rows_to_markdown
+from .ocr import OcrUnavailable, ocr_pdf_page
 
 log = logging.getLogger(__name__)
 
@@ -29,10 +30,6 @@ class _Line:
     size: float  # median font size of the line's characters
 
 
-class _OcrUnavailable(RuntimeError):
-    pass
-
-
 @register("parser", "pdf")
 class PdfParser(Parser):
     """Extract paragraphs, headings and tables from a PDF, page by page.
@@ -45,18 +42,22 @@ class PdfParser(Parser):
     * **Headings** are short lines set in a font clearly larger than the
       document's body text. Font size is a cheap, robust signal; we do not
       attempt full layout analysis.
-    * **Scanned pages** (almost no text layer) are OCR'd with pytesseract +
-      pdf2image when ``ocr=True`` and both are installed. Otherwise the page
-      numbers are recorded in ``metadata["ocr_needed_pages"]`` so the gap is
-      visible instead of silently producing an empty document.
+    * **Scanned pages** (almost no text layer) are OCR'd with Tesseract when
+      ``ocr=True`` and OCR can run (see :mod:`ragline.parsing.ocr`). Otherwise
+      the page numbers are recorded in ``metadata["ocr_needed_pages"]`` so the
+      gap is visible instead of silently producing an empty document.
 
     If pdfplumber cannot open the file, pypdf is tried before giving up with a
     :class:`ParseError`.
     """
 
-    def __init__(self, ocr: bool = True, tables: bool = True) -> None:
+    def __init__(
+        self, ocr: bool = True, tables: bool = True, ocr_lang: str = "eng", tesseract_cmd: str | None = None
+    ) -> None:
         self.ocr = ocr
         self.tables = tables
+        self.ocr_lang = ocr_lang
+        self.tesseract_cmd = tesseract_cmd
         self._ocr_warned = False
 
     def parse(self, raw: RawDocument) -> ParsedDocument:
@@ -151,8 +152,9 @@ class PdfParser(Parser):
             text = ""
             if self.ocr:
                 try:
-                    text = _ocr_page(data, page_no)
-                except _OcrUnavailable as e:
+                    text = _ocr_page(data, page_no, self.ocr_lang, self.tesseract_cmd)
+                except OcrUnavailable as e:
+                    meta["ocr_error"] = str(e)
                     if not self._ocr_warned:
                         log.warning("OCR unavailable (%s); scanned pages will be skipped", e)
                         self._ocr_warned = True
@@ -171,17 +173,8 @@ class PdfParser(Parser):
         return blocks
 
 
-def _ocr_page(data: bytes, page_no: int) -> str:
-    try:
-        import pytesseract
-        from pdf2image import convert_from_bytes
-    except ImportError as e:
-        raise _OcrUnavailable("install 'ragline[ocr]' (pytesseract, pdf2image)") from e
-    try:
-        images = convert_from_bytes(data, first_page=page_no, last_page=page_no, dpi=300)
-        return "\n".join(pytesseract.image_to_string(img) for img in images)
-    except Exception as e:  # missing tesseract/poppler binaries surface as assorted errors
-        raise _OcrUnavailable(str(e)) from e
+def _ocr_page(data: bytes, page_no: int, lang: str = "eng", cmd: str | None = None) -> str:
+    return ocr_pdf_page(data, page_no, lang, cmd)
 
 
 # --- layout helpers -------------------------------------------------------------------

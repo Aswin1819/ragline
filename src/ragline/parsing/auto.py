@@ -11,6 +11,7 @@ from ..types import Block, ParsedDocument, RawDocument
 from .base import decode_text, make_document
 from .docx import DocxParser
 from .html import HtmlParser
+from .image import IMAGE_EXTENSIONS, ImageParser
 from .markdown import MarkdownParser
 from .pdf import PdfParser
 
@@ -22,6 +23,7 @@ _EXT_KIND = {
     ".markdown": "markdown",
     ".docx": "docx",
     ".json": "json",
+    **{ext: "image" for ext in IMAGE_EXTENSIONS},
 }
 _MIME_KIND = {
     "application/pdf": "pdf",
@@ -31,6 +33,12 @@ _MIME_KIND = {
     "text/x-markdown": "markdown",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
     "application/json": "json",
+    "image/png": "image",
+    "image/jpeg": "image",
+    "image/tiff": "image",
+    "image/bmp": "image",
+    "image/gif": "image",
+    "image/webp": "image",
 }
 
 
@@ -43,9 +51,12 @@ class AutoParser(Parser):
     JSON is pretty-printed so keys and values tokenise sensibly.
     """
 
-    def __init__(self, ocr: bool = True, pdf_tables: bool = True) -> None:
+    def __init__(
+        self, ocr: bool = True, pdf_tables: bool = True, ocr_lang: str = "eng", tesseract_cmd: str | None = None
+    ) -> None:
         self._parsers: dict[str, Parser] = {
-            "pdf": PdfParser(ocr=ocr, tables=pdf_tables),
+            "pdf": PdfParser(ocr=ocr, tables=pdf_tables, ocr_lang=ocr_lang, tesseract_cmd=tesseract_cmd),
+            "image": ImageParser(ocr=ocr, ocr_lang=ocr_lang, tesseract_cmd=tesseract_cmd),
             "html": HtmlParser(),
             "markdown": MarkdownParser(),
             "docx": DocxParser(),
@@ -63,6 +74,8 @@ class AutoParser(Parser):
         head = raw.data[:512].lstrip()
         if head.startswith(b"%PDF"):
             return "pdf"
+        if head.startswith((b"\x89PNG", b"\xff\xd8\xff", b"II*\x00", b"MM\x00*")):
+            return "image"
         if head[:15].lower().startswith((b"<!doctype html", b"<html")):
             return "html"
         return "text"

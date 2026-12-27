@@ -1,0 +1,9 @@
+flowchart TB
+  F["File arrives:<br/>PDF or image"] --> T{"PDF page has<br/>a text layer?"}
+  T -- yes --> P["Read the text<br/>(pdfplumber)"]
+  T -- "no (scan)" --> O{"Tesseract<br/>found?"}
+  F -. "PNG, JPG, TIFF" .-> O
+  O -- yes --> R["Render page at 300 dpi,<br/>OCR it, mark block ocr=true"]
+  O -- no --> W["Warning: pages N not OCR'd<br/>(reason) - file not searchable"]
+  P --> I["Clean, chunk, embed:<br/>searchable and citable"]
+  R --> I

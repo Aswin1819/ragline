@@ -152,7 +152,7 @@ def test_scanned_pdf_is_reported_not_silently_dropped(tmp_path: Path, monkeypatc
     from ragline.parsing import pdf as pdf_module
 
     def no_ocr(*a, **k):
-        raise pdf_module._OcrUnavailable("tesseract not installed")
+        raise pdf_module.OcrUnavailable("tesseract not installed")
 
     monkeypatch.setattr(pdf_module, "_ocr_page", no_ocr)
     docs = tmp_path / "docs"
@@ -470,3 +470,14 @@ def test_copy_marker_in_a_folder_name_does_not_count() -> None:
     from ragline.cleaning import _name_rank
 
     assert _name_rank("copy-editing/policy.md") < _name_rank("policy (1).md")
+
+
+def test_abbreviations_do_not_split_a_cited_sentence() -> None:
+    """ "Amendment No. 1" cut the claim into "1 (effective 1 July 2025) ..." and checked a fragment."""
+    from ragline.generation.answer import citing_sentences
+
+    text = "The cap is 24 months under Amendment No. 1, effective 1 July 2025 [1]. Fees rise by up to 5 percent [2]."
+    assert citing_sentences(text, 2) == [
+        ("The cap is 24 months under Amendment No. 1, effective 1 July 2025.", [1]),
+        ("Fees rise by up to 5 percent.", [2]),
+    ]

@@ -173,6 +173,7 @@ class Pipeline:
         self.tracer = make_tracer(cfg.runtime.trace, cfg.resolve_path(cfg.runtime.trace_path))
         self._embedder = TrackedEmbedder(embedder, self.cost) if embedder else None
         self._llm = TrackedLLM(llm, self.cost, self.tracer) if llm else None
+        self._citation_checker: Any = None
         self._reranker = reranker
         self.store: VectorStore = store or _build("store", cfg.store, cfg)
         self._retriever: Retriever | None = None
@@ -188,6 +189,14 @@ class Pipeline:
         if self._embedder is None:
             self._embedder = TrackedEmbedder(_build("embedder", self.cfg.embedder, self.cfg), self.cost)
         return self._embedder
+
+    @property
+    def citation_checker(self) -> Any:
+        if self._citation_checker is None:
+            import ragline.generation.citecheck  # noqa: F401  (registers the checks)
+
+            self._citation_checker = _build("citation_check", self.cfg.generation.citation_check, self.cfg)
+        return self._citation_checker
 
     @property
     def llm(self) -> LLMClient:
@@ -469,11 +478,12 @@ class Pipeline:
             missing = d.metadata.get("ocr_needed_pages")
             if missing:
                 n = d.metadata.get("pages") or "?"
+                why = d.metadata.get("ocr_error") or "OCR found no text"
                 report.warnings.append(
                     {
                         "doc_id": d.doc_id,
                         "warning": f"{len(missing)} of {n} pages have no text layer (scanned?) and were not "
-                        f"OCR'd: pages {_page_list(missing)}. Install the OCR extra or provide a text PDF.",
+                        f"OCR'd: pages {_page_list(missing)} ({why}). See 'OCR for scanned files' in the README.",
                     }
                 )
 
@@ -694,6 +704,7 @@ class Pipeline:
                     max_tokens=g.max_tokens,
                     min_score=g.min_score,
                     require_citations=g.require_citations,
+                    checker=self.citation_checker,
                 )
         ans.usage["usd"] = round(usd[0], 6)
         ans.usage["retrieval_ms"] = res.timings_ms
